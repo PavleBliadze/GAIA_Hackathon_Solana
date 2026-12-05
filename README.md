@@ -9,8 +9,8 @@ An elderly parent shops by Georgian voice or text. The card owner (an adult chil
 ```powershell
 cd ojakhi
 copy .env.example .env      # then fill OPENAI_API_KEY, AZURE_SPEECH_KEY, AZURE_SPEECH_REGION (optional; see "Modes")
-.venv\Scripts\python scripts\run_all.py            # starts all 5 services, Ctrl+C stops
-.venv\Scripts\python scripts\run_all.py --reset    # same, with a fresh database
+.venv\Scripts\python scripts\run_all.py            # starts all 5 services with FRESH data, Ctrl+C stops
+.venv\Scripts\python scripts\run_all.py --keep     # same, but keeps the previous run's data
 .venv\Scripts\python scripts\print_test_accounts.py
 ```
 First time on a new machine: `py -3.12 -m venv .venv`, then `.venv\Scripts\python -m pip install -r requirements.lock.txt tzdata`, then `.venv\Scripts\python scripts\gen_keys.py`.
