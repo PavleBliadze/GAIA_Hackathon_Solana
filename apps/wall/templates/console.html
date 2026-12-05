@@ -1,0 +1,44 @@
+{% extends "base.html" %}{% block title %}Wall console{% endblock %}{% block bodyclass %}console{% endblock %}
+{% block body %}
+<header class="bar"><a class="brand" href="/console">Agent Wall · ტრანზაქციების მონიტორი</a>
+  <nav><span class="muted">{{ s.user_id }} ({{ s.role }})</span>{% if s.role=="payer" %}<a href="/payer">← Payer</a>{% else %}<a href="/lab">Lab</a>{% endif %}</nav></header>
+<main class="wrap" style="max-width:1400px">
+  <section class="grid2" id="summary" aria-live="polite"></section>
+  <div style="display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);gap:1rem;margin-top:1rem">
+    <section aria-labelledby="fh"><h2 id="fh">ცოცხალი ჟურნალი (audit) <span class="muted" id="cnt"></span></h2>
+      <label class="row"><input type="checkbox" id="onlyDecisions"> მხოლოდ გადაწყვეტილებები და ფული</label>
+      <div class="feed" id="feed" role="list"></div></section>
+    <section aria-labelledby="dh"><h2 id="dh">დეტალები</h2><div id="detail" class="panel"><p class="muted">აირჩიეთ ჩანაწერი მარცხნივ.</p></div>
+      <h2>ოპერაციები</h2><div class="panel" id="ops"></div>
+      <h2>ბიუჯეტის ledger</h2><div class="panel" id="ledger"></div></section>
+  </div>
+</main>
+<script>
+const g=t=>(t/100).toFixed(2)+' ₾', esc=s=>String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const ts=t=>new Date(t*1000).toLocaleTimeString('ka-GE',{hour12:false});
+let after=0, events=[], selected=null;
+const KEY=/decision|reserved|claim|payments\.|refund|attack|blocked|approved|declined|confirmed|suggest|pause|order_completed|rejected/;
+function cls(o){o=String(o||'');if(/DENY|refused|fail|DECLINED|denied|error/i.test(o))return'fail';if(/ASK|UNKNOWN|PENDING|AWAITING|flag/i.test(o))return'flag';if(/AUTO|ok|PAID|REFUNDED|ACTIVE/.test(o))return'pass';return''}
+function renderFeed(){const only=document.getElementById('onlyDecisions').checked;const f=document.getElementById('feed');
+ const list=events.filter(e=>!only||KEY.test(e.kind)).slice(-150).reverse();
+ f.innerHTML=list.map(e=>`<button class="ev" role="listitem" aria-selected="${selected===e.id}" data-id="${e.id}"><span>${ts(e.at)}</span><span><strong>${esc(e.kind)}</strong><br><span class="muted">${esc(e.actor)} · ${esc(e.tenant_id||'')}</span></span><span>${esc(e.subject||'')}${e.detail&&e.detail.amount?' · '+g(e.detail.amount):''}${e.detail&&e.detail.total?' · '+g(e.detail.total):''}</span><span class="tag ${cls(e.outcome)}">${esc(e.outcome||'')}</span></button>`).join('');
+ document.getElementById('cnt').textContent='('+events.length+')'}
+document.getElementById('feed').addEventListener('click',async ev=>{const b=ev.target.closest('.ev');if(!b)return;selected=+b.dataset.id;renderFeed();
+ const e=events.find(x=>x.id===selected);let html=`<h3 style="margin-top:0">${esc(e.kind)} <span class="tag ${cls(e.outcome)}">${esc(e.outcome||'')}</span></h3><p class="muted">${ts(e.at)} · actor ${esc(e.actor)} · ${esc(e.subject||'')}</p>`;
+ const checks=(e.detail&&e.detail.checks)||null;
+ if(checks){html+='<ul class="checks">'+checks.map(c=>`<li class="${c.result}"><span>${c.n}</span><span>${esc(c.name)}</span><span class="tag ${c.result}">${c.result}</span><span>${esc(c.detail)}</span></li>`).join('')+'</ul>'}
+ if(e.subject&&e.subject.startsWith('pr_')){try{const r=await fetch('/console/api/proposal/'+e.subject);if(r.ok){const v=await r.json();html+=`<p><strong>${esc(v.quote.lines[0].title_ka)}</strong> · ${g(v.quote.total)} · <span class="tag ${v.status}">${esc(v.status_en)}</span> · decision ${esc(v.decision)}</p><p class="muted">“${esc(v.shopper_words)}” · revision ${v.quote.revision} · authority ${esc((v.authority_hash||'').slice(0,16))}…</p>`;
+   if(!checks&&v.checks.length)html+='<ul class="checks">'+v.checks.map(c=>`<li class="${c.result}"><span>${c.n}</span><span>${esc(c.name)}</span><span class="tag ${c.result}">${c.result}</span><span>${esc(c.detail)}</span></li>`).join('')+'</ul>';
+   if(v.risk&&v.risk.some(x=>x.flags.length))html+='<p class="notice bad">Quarantined text flags: '+esc(v.risk.map(x=>x.sku+': '+x.flags.join(', ')+' (classifier '+x.classifier+')').join(' · '))+'</p>'}}catch(_){}}
+ html+=`<details><summary>raw detail</summary><pre style="white-space:pre-wrap;font-size:12px">${esc(JSON.stringify(e.detail,null,1))}</pre></details>`;
+ document.getElementById('detail').innerHTML=html});
+document.getElementById('onlyDecisions').addEventListener('change',renderFeed);
+async function poll(){try{const r=await fetch('/console/api/feed?after='+after);if(r.ok){const j=await r.json();if(j.events.length){events=events.concat(j.events);after=j.events[j.events.length-1].id;renderFeed()}}}catch(_){}}
+async function summary(){try{const r=await fetch('/console/api/summary');if(!r.ok)return;const s=await r.json();
+ document.getElementById('summary').innerHTML=s.tenants.map(t=>`<div class="panel"><strong>${esc(t.tenant_id)}</strong> ${t.paused?'<span class="tag fail">paused</span>':''}<p>${t.period}: ${g(t.spent)} / ${g(t.max)} · AUTO today ${g(t.auto_today)} / ${g(t.auto_max)}</p><div class="meter"><span style="width:${t.pct}%"></span></div></div>`).join('')+
+  `<div class="panel"><strong>Decisions</strong><p>${s.decisions.map(d=>`<span class="tag ${d.decision}">${d.decision}: ${d.n}</span>`).join(' ')||'—'}</p></div>`;
+ document.getElementById('ops').innerHTML='<table><tr><th>op</th><th>tenant</th><th>kind/mode</th><th>amount</th><th>status</th><th>claimed</th></tr>'+s.operations.map(o=>`<tr><td>${esc(o.operation_id)}</td><td>${esc(o.tenant_id)}</td><td>${esc(o.kind)} · ${esc(o.mode)} · ${esc(o.decision)}</td><td>${g(o.amount)}</td><td><span class="tag ${o.status}">${esc(o.status)}</span>${o.reason?' '+esc(o.reason):''}</td><td>${o.claimed?'yes':'no'}</td></tr>`).join('')+'</table>';
+ document.getElementById('ledger').innerHTML='<table><tr><th>#</th><th>op</th><th>entry</th><th>amount</th><th>AUTO</th><th>period</th></tr>'+s.ledger.map(l=>`<tr><td>${l.id}</td><td>${esc(l.operation_id)}</td><td>${esc(l.entry)}</td><td>${g(l.amount)}</td><td>${l.auto?'yes':''}</td><td>${esc(l.period_key)}</td></tr>`).join('')+'</table>'}catch(_){}}
+poll();summary();setInterval(poll,1000);setInterval(summary,2000);
+</script>
+{% endblock %}

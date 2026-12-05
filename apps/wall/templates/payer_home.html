@@ -1,0 +1,49 @@
+{% extends "base.html" %}{% block title %}დადასტურებები{% endblock %}
+{% block body %}
+{% include "_payer_header.html" %}
+<main class="wrap phone stack">
+  {% if enrolled %}<p class="notice good" role="status">ბარათის სტატუსი განახლდება რამდენიმე წამში. Card status refreshes in a few seconds.</p>{% endif %}
+
+  <section aria-labelledby="pend">
+    <h1 id="pend">{% if pending %}{{ m.shopper.name_ka }} ელოდება თქვენს პასუხს{% else %}ახალი მოთხოვნა არ არის{% endif %}</h1>
+    {% for v in pending %}
+      <a class="panel row" style="text-decoration:none;justify-content:space-between" href="/payer/p/{{ v.proposal_id }}">
+        <span><strong>{{ v.quote.lines[0].title_ka }}</strong><br><span class="muted">„{{ v.shopper_words or "—" }}“</span></span>
+        <span class="amount">{{ v.quote.total|gel }}</span>
+      </a>
+    {% else %}
+      <p class="muted">როცა {{ m.shopper.name_ka }} რამეს მოითხოვს, აქ გამოჩნდება — ფოტოთი, ფასით და ალტერნატივებით.</p>
+    {% endfor %}
+    {% for v in pay_now %}
+      <p class="notice"><strong>{{ v.quote.lines[0].title_ka }}</strong> — დადასტურებულია, საჭიროა ბანკის გვერდზე გადახდა (სატესტო ბარათით).
+        <a class="btn go block" href="/payer/p/{{ v.proposal_id }}/pay">გადახდა {{ v.quote.total|gel }} — Flitt sandbox</a></p>
+    {% endfor %}
+  </section>
+
+  <section class="panel" aria-labelledby="bud">
+    <h2 id="bud" style="margin-top:0">{{ budget.period_word_ka }} ბიუჯეტი</h2>
+    <p><span class="amount">{{ budget.remaining|gel }}</span> დარჩა · დახარჯულია {{ budget.spent|gel }} / {{ budget.max|gel }}</p>
+    <div class="meter" role="img" aria-label="{{ budget.pct }}% used"><span style="width:{{ budget.pct }}%"></span></div>
+    <p class="muted">ერთ შეკვეთაზე მაქს. {{ budget.order_max|gel }}. {% if budget.auto_enabled %}ავტომატური დღეს: {{ budget.auto_today|gel }} / {{ budget.auto_max|gel }}{% else %}ავტომატური ყიდვა გამორთულია.{% endif %}</p>
+    <p class="muted">შენახული სატესტო ბარათი: {% if card.status=="ACTIVE" %}<span class="tag pass">{{ card.card_mask }}</span>{% else %}<span class="tag">{{ card.status }}</span> — <a href="/payer/settings">დამატება</a>{% endif %}</p>
+  </section>
+
+  {% if notes %}
+  <section aria-labelledby="nt"><h2 id="nt">შეტყობინებები</h2>
+    <ul class="stack" style="list-style:none;padding:0;margin:0">
+    {% for n in notes %}<li class="panel"><a href="{{ n.link or '#' }}">{{ n.text_ka }}</a> <span class="muted">{{ n.at|dt }}</span></li>{% endfor %}
+    </ul></section>
+  {% endif %}
+
+  <section aria-labelledby="ord"><h2 id="ord">შეკვეთები და ქვითრები</h2>
+    <table><thead><tr><th>პროდუქტი</th><th>თანხა</th><th>სტატუსი</th></tr></thead><tbody>
+    {% for v in orders %}<tr><td><a href="/payer/p/{{ v.proposal_id }}">{{ v.quote.lines[0].title_ka }}</a><br><span class="muted">{{ v.created_at|dt }} · {{ v.decision }}</span></td>
+      <td>{{ v.quote.total|gel }}</td><td><span class="tag {{ v.status }}">{{ v.status_ka }}</span></td></tr>
+    {% else %}<tr><td colspan="3" class="muted">ჯერ შეკვეთები არ არის.</td></tr>{% endfor %}
+    </tbody></table>
+  </section>
+</main>
+<script>
+let v=null;setInterval(async()=>{try{const r=await fetch('/payer/api/version');if(!r.ok)return;const j=await r.json();if(v&&j.v!==v)location.reload();v=j.v}catch(e){}},2000);
+</script>
+{% endblock %}

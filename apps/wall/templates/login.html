@@ -1,0 +1,14 @@
+{% extends "base.html" %}{% block title %}შესვლა{% endblock %}
+{% block body %}
+<main class="wrap phone">
+  <h1>შესვლა <span class="muted">/ Sign in</span></h1>
+  <p class="muted">{{ {"shopper":"მყიდველი (მაგ. nino)","payer":"გადამხდელი (მაგ. giorgi)","operator":"ლაბორატორია (lab)"}[role] }}. პაროლები: <code>python scripts/print_test_accounts.py</code>, ან გამოიყენეთ ერთჯერადი ბმული <a href="/lab">/lab</a> გვერდიდან.</p>
+  {% if error %}<p class="notice bad" role="alert">მომხმარებელი ან პაროლი არასწორია. / Wrong username or password.</p>{% endif %}
+  <form method="post" action="/login" class="stack panel">
+    <input type="hidden" name="role" value="{{ role }}"><input type="hidden" name="next" value="{{ next }}">
+    <label for="u">მომხმარებელი / Username</label><input id="u" name="username" type="text" autocomplete="username" required autofocus>
+    <label for="p">პაროლი / Password</label><input id="p" name="password" type="password" autocomplete="current-password" required>
+    <button class="btn primary block" type="submit">შესვლა / Sign in</button>
+  </form>
+</main>
+{% endblock %}

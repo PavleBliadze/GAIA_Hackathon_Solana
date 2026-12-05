@@ -1,0 +1,50 @@
+{% extends "base.html" %}{% block title %}წესები და ბიუჯეტი{% endblock %}
+{% block body %}
+{% include "_payer_header.html" %}
+<main class="wrap phone stack">
+  {% if msg %}<p class="notice" role="status">{{ msg }}</p>{% endif %}
+  <section class="panel">
+    <h1 style="margin-top:0">შესყიდვების პაუზა</h1>
+    <p>{% if m.paused %}ახლა ყველაფერი შეჩერებულია — ბანკამდე ვერცერთი გადახდა ვერ მივა.{% else %}ჩართეთ, თუ რამე საეჭვოა. ბოლო მომენტშიც კი მოწმდება.{% endif %}</p>
+    <form method="post" action="/payer/pause"><input type="hidden" name="csrf" value="{{ csrf }}"><input type="hidden" name="paused" value="{{ '0' if m.paused else '1' }}">
+      <button class="btn {{ 'go' if m.paused else 'stop' }} block">{{ 'შესყიდვების განახლება' if m.paused else 'ყველა შესყიდვის შეჩერება' }}</button></form>
+  </section>
+
+  <section class="panel">
+    <h2 style="margin-top:0">ლიმიტები ({{ m.persona }} · {{ m.policy.policy_version }})</h2>
+    <table>
+      <tr><th>ავტომატური ყიდვა</th><td>{% if m.policy.auto_enabled %}მხოლოდ მუდმივი სიიდან, ≤ {{ m.policy.auto_order_max|gel }} შეკვეთაზე, ≤ {{ m.policy.auto_daily_max|gel }} დღეში{% else %}გამორთულია{% endif %}</td></tr>
+      <tr><th>მაქს. ერთ შეკვეთაზე</th><td>{{ m.policy.hard_order_max|gel }} (მეტზე — ბლოკი)</td></tr>
+      <tr><th>{{ budget.period_word_ka }} ბიუჯეტი</th><td>{{ m.policy.hard_period_max|gel }} · დარჩა {{ budget.remaining|gel }}</td></tr>
+      <tr><th>კატეგორიები</th><td>{{ m.policy.allowed_categories|join(", ") }}</td></tr>
+    </table>
+  </section>
+
+  <section class="panel">
+    <h2 style="margin-top:0">მუდმივი სია (ავტომატური)</h2>
+    <p class="muted">მხოლოდ ზუსტად ეს პროდუქტები, ამ მაღაზიიდან, ამ ფასამდე, შეიძლება იყიდოს დადასტურების გარეშე.</p>
+    {% for e in m.standing_list %}
+    <form method="post" action="/payer/standing" class="stack" style="border-top:1px solid var(--line);padding-top:.8rem;margin-top:.8rem">
+      <input type="hidden" name="csrf" value="{{ csrf }}"><input type="hidden" name="entry_id" value="{{ e.entry_id }}">
+      <strong>{{ e.label_ka }}</strong><span class="muted">{{ e.sku }} · {{ registry[e.merchant_id].name_ka }} · ყოველ {{ e.min_interval_days }} დღეში ერთხელ · ვადა {{ e.expires }}{% if last[e.entry_id] %} · ბოლოს {{ last[e.entry_id]|dt }}{% endif %}</span>
+      <div class="row"><label>მაქს. რაოდ. <input type="number" name="max_qty" value="{{ e.max_qty }}" min="1" max="10" style="width:6rem"></label>
+        <label>მაქს. ფასი ₾ <input type="number" name="max_unit_price_gel" value="{{ '%.2f'|format(e.max_unit_price/100) }}" step="0.01" min="0" style="width:8rem"></label></div>
+      <div class="row"><button class="btn">შენახვა</button><button class="btn stop" name="remove" value="1">სიიდან ამოღება</button></div>
+    </form>
+    {% else %}<p class="muted">სია ცარიელია — ყველაფერს დაადასტურებთ თქვენ.</p>{% endfor %}
+  </section>
+
+  <section class="panel">
+    <h2 style="margin-top:0">სანდო მაღაზიები</h2>
+    <ul>{% for x in m.trusted_merchants %}<li>{{ registry[x].name_ka }} <span class="muted">({{ registry[x].type }}, fictional · Flitt sandbox {{ registry[x].flitt_merchant_id }})</span></li>{% endfor %}</ul>
+  </section>
+
+  <section class="panel">
+    <h2 style="margin-top:0">სატესტო ბარათი ავტომატური გადახდისთვის</h2>
+    <p>სტატუსი: <span class="tag {{ 'pass' if card.status=='ACTIVE' else '' }}">{{ card.status }}</span> {% if card.card_mask %}{{ card.card_mask }}{% endif %}</p>
+    <p class="muted">ბარათის დამატება = Flitt-ის სატესტო გვერდზე 1 ₾ ვერიფიკაცია (ავტომატურად ბრუნდება, ბიუჯეტში არ ითვლება). გამოიყენეთ 4444 5555 1111 6666.</p>
+    <form method="post" action="/payer/card"><input type="hidden" name="csrf" value="{{ csrf }}">
+      {% if card.status=="ACTIVE" %}<button class="btn stop" name="remove" value="1">ბარათის წაშლა</button>{% else %}<button class="btn primary block">სატესტო ბარათის დამატება</button>{% endif %}</form>
+  </section>
+</main>
+{% endblock %}

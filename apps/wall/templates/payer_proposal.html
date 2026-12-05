@@ -1,0 +1,80 @@
+{% extends "base.html" %}{% block title %}{{ v.quote.lines[0].title_ka }}{% endblock %}
+{% block body %}
+{% include "_payer_header.html" %}
+<main class="wrap phone stack">
+  {% if error %}<p class="notice bad" role="alert">{{ error }}</p>{% endif %}
+  {% set q = v.quote %}
+  <article class="slip" aria-labelledby="t">
+    <div class="words">{{ v.shopper_name_ka }}: <q>{{ v.shopper_words or "—" }}</q></div>
+    <div class="choice">
+      <img src="{{ img(q.lines[0].sku) }}" alt="">
+      <div>
+        <h1 id="t" style="font-size:21px;margin:0">{{ q.lines[0].title_ka }}{% if q.lines[0].quantity>1 %} × {{ q.lines[0].quantity }}{% endif %}</h1>
+        <p class="muted">{{ merchants[q.merchant_id].name_ka }} · მიწოდება {{ q.delivery_date }} · მიწოდების ფასი {{ q.delivery_fee|gel }}</p>
+        <p class="amount">{{ q.total|gel }}</p>
+        <p><span class="tag {{ v.status }}">{{ v.status_ka }}</span> {% if v.suggested %}<span class="tag">თქვენი შეთავაზება</span>{% endif %} <span class="tag {{ v.decision }}">Wall: {{ v.decision }}</span></p>
+      </div>
+    </div>
+    <div class="why">
+      {% if v.reasons_ka %}<p><strong>{% if v.decision=="ASK" %}რატომ საჭიროა დადასტურება:{% elif v.decision=="DENY" %}რატომ დაიბლოკა:{% else %}რატომ ავტომატური:{% endif %}</strong> {{ v.reasons_ka|join("; ") }}</p>{% endif %}
+      {% if v.risk and v.risk|selectattr("flags")|list %}<p class="notice bad"><strong>გაფრთხილება:</strong> მაღაზიის ტექსტში საეჭვო ინსტრუქცია აღმოჩნდა — ის აგენტს არ მიეწოდა და ავტომატური ყიდვა გამოირთო.</p>{% endif %}
+      <p class="muted">დარჩენილი {{ budget.period_word_ka }} ბიუჯეტი: {{ budget.remaining|gel }}. ფასი ძალაშია {{ v.expires_at|dt }}-მდე.</p>
+    </div>
+
+    {% if v.status == "AWAITING_PAYER_APPROVAL" %}
+      {% if v.alternatives %}
+      <div class="alts" aria-label="ალტერნატივები">
+        {% for a in v.alternatives %}{% if a.index != v.active_index %}
+        <div class="alt">
+          <img src="{{ img(a.quote.lines[0].sku) }}" alt="">
+          <div><strong>{{ a.quote.lines[0].title_ka }}</strong><br><span class="muted">{{ merchants[a.quote.merchant_id].name_ka }} · {{ a.quote.delivery_date }}</span>
+            {% if not a.eligible %}<br><span class="tag deny">დაუშვებელი: {{ a.eligibility_ka }}</span>{% endif %}</div>
+          <div style="text-align:right"><div class="amount" style="font-size:20px">{{ a.quote.total|gel }}</div>
+            <div class="delta {{ 'less' if a.diff_total<0 else 'more' }}">{{ '−' if a.diff_total<0 else '+' }}{{ (a.diff_total|abs)|gel }}</div></div>
+        </div>{% endif %}{% endfor %}
+      </div>
+      {% endif %}
+      <div class="actions">
+        <form method="post" action="/payer/p/{{ v.proposal_id }}/approve"><input type="hidden" name="csrf" value="{{ csrf }}"><input type="hidden" name="authority_hash" value="{{ v.authority_hash }}">
+          <button class="btn go block" type="submit">დადასტურება {{ q.total|gel }}</button></form>
+        {% for a in v.alternatives %}{% if a.eligible and a.index != v.active_index %}
+        <form method="post" action="/payer/p/{{ v.proposal_id }}/suggest"><input type="hidden" name="csrf" value="{{ csrf }}"><input type="hidden" name="alt_index" value="{{ a.index }}"><input type="hidden" name="authority_hash" value="{{ a.authority_hash }}">
+          <button class="btn block" type="submit">დავადასტურო {{ a.quote.total|gel }} და შევთავაზო {{ v.shopper_name_ka }}ს</button></form>
+        {% endif %}{% endfor %}
+        <form method="post" action="/payer/p/{{ v.proposal_id }}/decline"><input type="hidden" name="csrf" value="{{ csrf }}">
+          <button class="btn stop block" type="submit">უარყოფა — თანხა არ ჩამოიჭრება</button></form>
+        <p class="muted" style="margin:0">დადასტურება ეხება მხოლოდ ზუსტად ამ ფასს, მაღაზიას, რაოდენობას და მისამართს. თუ რამე შეიცვლება, ხელახლა გკითხავთ.</p>
+      </div>
+    {% elif v.status == "BANK_AUTH" and v.operation and v.operation.checkout_url %}
+      <div class="actions"><a class="btn go block" href="{{ v.operation.checkout_url }}">გადახდა Flitt-ის სატესტო გვერდზე — {{ q.total|gel }}</a>
+        <p class="muted" style="margin:0">სატესტო ბარათი: 4444 5555 1111 6666 (წარმატება) ან 4444 1111 5555 6666 (უარყოფა), ვადა ნებისმიერი მომავალი, CVV 123.</p></div>
+    {% elif v.status == "AWAITING_SHOPPER_ACCEPTANCE" %}
+      <div class="actions"><p class="notice">თქვენ შესთავაზეთ ეს ვარიანტი. ელოდება {{ v.shopper_name_ka }}ს თანხმობას — მანამდე თანხა არ ჩამოიჭრება.</p>
+        <form method="post" action="/payer/p/{{ v.proposal_id }}/decline"><input type="hidden" name="csrf" value="{{ csrf }}"><button class="btn stop block">შეთავაზების გაუქმება</button></form></div>
+    {% endif %}
+  </article>
+
+  <section class="panel" aria-labelledby="rc">
+    <h2 id="rc" style="margin-top:0">ქვითარი: ვინ, რა და რატომ</h2>
+    <table>
+      <tr><th>რევიზია</th><td>{{ q.checkout_id }} · rev {{ q.revision }}</td></tr>
+      <tr><th>აირჩია</th><td>{{ v.shopper_name_ka }} (ღილაკით დაადასტურა)</td></tr>
+      <tr><th>წესი</th><td>{{ v.decision }} — {{ (v.reasons_en or [])|join("; ") }}</td></tr>
+      {% if v.operation %}<tr><th>ოპერაცია</th><td>{{ v.operation.operation_id }} · {{ v.operation.mode }} · <span class="tag {{ v.operation.status }}">{{ v.operation.status }}</span>{% if v.operation.reason %} ({{ v.operation.reason }}){% endif %}</td></tr>
+      <tr><th>ბანკის დადასტურება</th><td>{% if v.operation.provider %}Flitt: {{ v.operation.provider.order_status or "—" }}{% if v.operation.provider.masked_card %} · {{ v.operation.provider.masked_card }}{% endif %}{% if v.operation.provider.reversal_amount %} · დაბრუნდა {{ v.operation.provider.reversal_amount|int|gel }}{% endif %}{% else %}—{% endif %}</td></tr>{% endif %}
+      {% if v.order_id %}<tr><th>შეკვეთა მაღაზიაში</th><td>{{ v.order_id }}</td></tr>{% endif %}
+      {% if v.return_case %}<tr><th>დაბრუნება</th><td>{{ v.return_case.case_id }} · {{ v.return_case.status }}{% if v.return_case.amount %} · {{ v.return_case.amount|gel }}{% endif %}</td></tr>{% endif %}
+      <tr><th>ბიუჯეტის ჩანაწერები</th><td>{% for l in ledger %}{{ l.entry }} {{ l.amount|gel }} ({{ l.period_key }}){% if not loop.last %}; {% endif %}{% else %}—{% endfor %}</td></tr>
+    </table>
+    <details><summary>Wall-ის შემოწმებები ({{ v.checks|length }})</summary>
+      <ul class="checks">{% for c in v.checks %}<li class="{{ c.result }}"><span>{{ c.n }}</span><span>{{ c.name }}</span><span class="tag {{ c.result }}">{{ c.result }}</span><span>{{ c.detail }}</span></li>{% endfor %}</ul>
+    </details>
+    <details><summary>მოვლენების ისტორია ({{ trail|length }})</summary>
+      <table>{% for t in trail %}<tr><td>{{ t.at|dt }}</td><td>{{ t.kind }}</td><td>{{ t.actor }}</td><td>{{ t.outcome or "" }}</td></tr>{% endfor %}</table>
+    </details>
+  </section>
+</main>
+<script>
+const st="{{ v.status }}";if(!["PAID","DECLINED","DENIED","EXPIRED","CANCELED","REFUNDED","DECLINED_BY_PAYER"].includes(st)){let v=null;setInterval(async()=>{try{const r=await fetch('/payer/api/version');const j=await r.json();if(v&&j.v!==v)location.reload();v=j.v}catch(e){}},2000)}
+</script>
+{% endblock %}

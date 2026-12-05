@@ -1,0 +1,9 @@
+<header class="bar">
+  <a class="brand" href="/payer">ოჯახი · {{ m.payer.name_ka }}</a>
+  <nav aria-label="Payer">
+    <a href="/payer" {% if active=="home" %}aria-current="page"{% endif %}>დადასტურებები</a>
+    <a href="/payer/settings" {% if active=="settings" %}aria-current="page"{% endif %}>წესები და ბიუჯეტი</a>
+    <a href="/console">Wall კონსოლი</a>
+  </nav>
+</header>
+{% if m.paused %}<div class="wrap phone"><p class="notice bad" role="status"><strong>ყველა შესყიდვა შეჩერებულია.</strong> All purchases are paused. <a href="/payer/settings">Resume</a></p></div>{% endif %}
