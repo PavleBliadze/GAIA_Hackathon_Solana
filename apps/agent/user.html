@@ -88,7 +88,7 @@ async function send(text){text=(text||'').trim();if(!text||busy||!READY)return;b
     for(const ev of (j.events||[])){if(ev.type==='options')showOptions(ev.items)}
     poll()}catch(e){t.remove();aiText('კავშირი შეწყდა. სცადეთ თავიდან.')}busy=false}
 function showOptions(items){shown=items.map(i=>i.sku);
-  ai(`<div class="tiles">${items.map(i=>`<div class="tile"><img src="${esc(i.image_url)}" alt=""><span class="n">${esc(i.title_ka)}</span><span class="s">${esc(i.shop)} · ${esc(day(i.delivery_date))}</span><span class="p">${fmt(i.total_gel)} ₾</span><button class="go" data-sku="${esc(i.sku)}">შეკვეთა</button></div>`).join('')}</div>`)}
+  ai(`<div class="tiles">${items.map(i=>`<div class="tile"><div class="ph"><img src="${esc(i.image_url)}" alt=""><span class="shop">${esc(i.shop)}</span></div><span class="n">${esc(i.title_ka)}</span><span class="s">მიტანა ${esc(day(i.delivery_date))}</span><span class="p">${fmt(i.total_gel)} ₾</span><button class="go" data-sku="${esc(i.sku)}">შეკვეთა</button></div>`).join('')}</div>`)}
 
 // Tapping "შეკვეთა" on a tile is the User's own confirmation of that exact offer: the confirm goes browser → Wall.
 $('msgs').addEventListener('click',async e=>{const b=e.target.closest('button');if(!b||busy)return;
@@ -159,14 +159,14 @@ $('q').addEventListener('input',renderOrders);
 function closeSide(){$('side').classList.remove('open');$('scrim').classList.remove('open')}
 $('menuBtn').addEventListener('click',()=>{$('side').classList.add('open');$('scrim').classList.add('open')});$('scrim').addEventListener('click',closeSide);
 
-// ---------------------------------------------------------------- speech out (Azure, if configured)
+// ---------------------------------------------------------------- speech out (OpenAI TTS)
 let audio=null;
 async function speak(text){if(!INFO.voice||!text)return;try{const r=await fetch('/shop/api/tts',{method:'POST',headers:{'X-CSRF':INFO.csrf,'Content-Type':'application/json'},body:JSON.stringify({text:text.slice(0,600)})});
   if(r.status!==200)return;const b=await r.blob();if(audio)audio.pause();audio=new Audio(URL.createObjectURL(b));audio.play().catch(()=>{})}catch(_){}}
 
-// ---------------------------------------------------------------- voice in: browser speech recognition (ka-GE), else Azure recording
+// ---------------------------------------------------------------- voice in: OpenAI transcription (recorded clip, stops on silence); Chrome ka-GE as fallback
 const SR=window.SpeechRecognition||window.webkitSpeechRecognition;
-let rec=null, listening=false, finalText='', az=null;
+let rec=null, listening=false, finalText='', mic=null;
 function vState(on,label){listening=on;$('voiceBody').classList.toggle('paused',!on);$('vStatus').classList.toggle('off',!on);$('vStatusT').textContent=label||(on?'გისმენთ':'პაუზა');
   $('vMic').setAttribute('aria-pressed',String(on));$('vMic').setAttribute('aria-label',on?'პაუზა':'მოსმენა')}
 function showSaid(t){const w=t.split(/\s+/);let k=-1,L=0;w.forEach((x,i)=>{if(x.length>L){L=x.length;k=i}});
@@ -174,34 +174,38 @@ function showSaid(t){const w=t.split(/\s+/);let k=-1,L=0;w.forEach((x,i)=>{if(x.
 function openVoice(){if(audio)audio.pause();$('chatView').hidden=true;$('voiceView').hidden=false;$('said').textContent='';$('vHint').textContent='თქვით, რა გჭირდებათ';startListen()}
 function closeVoice(){stopListen(true);$('voiceView').hidden=true;$('chatView').hidden=false;$('text').focus()}
 function startListen(){finalText='';
+  if(INFO.voice&&window.MediaRecorder){recStart();return}
   if(SR){rec=new SR();rec.lang='ka-GE';rec.interimResults=true;rec.continuous=false;
     rec.onresult=e=>{let t='';for(const r of e.results)t+=r[0].transcript;showSaid(t);if(e.results[e.results.length-1].isFinal)finalText=t};
     rec.onerror=e=>{if(e.error==='not-allowed'){$('vHint').textContent='მიკროფონზე წვდომა არ არის';vState(false,'გამორთულია')}};
     rec.onend=()=>{rec=null;if(finalText){done(finalText)}else if(listening){vState(false)}};
     try{rec.start();vState(true)}catch(_){vState(false)}return}
-  if(INFO.voice){azStart();return}
-  $('vHint').textContent='ამ ბრაუზერში ხმით შეყვანა მიუწვდომელია. გამოიყენეთ Chrome ან დაწერეთ.';vState(false,'მიუწვდომელია')}
-function stopListen(discard){if(discard)finalText='';if(rec){try{discard?rec.abort():rec.stop()}catch(_){}}if(az)azStop(discard);vState(false)}
+  $('vHint').textContent='ამ ბრაუზერში ხმით შეყვანა მიუწვდომელია. დაწერეთ ტექსტით.';vState(false,'მიუწვდომელია')}
+function stopListen(discard){if(discard)finalText='';if(rec){try{discard?rec.abort():rec.stop()}catch(_){}}if(mic)recStop(discard);vState(false)}
 function done(text){vState(false,'გავიგე');$('vHint').textContent='გავიგე';setTimeout(()=>{if($('voiceView').hidden)return;closeVoice();send(text)},1100)}
-$('vMic').addEventListener('click',()=>{if(listening){if(az)azStop(false);else stopListen(false)}else{$('said').textContent='';startListen()}});
+$('vMic').addEventListener('click',()=>{if(listening)stopListen(false);else{$('said').textContent='';startListen()}});
 $('vEnd').addEventListener('click',closeVoice);$('vChat').addEventListener('click',closeVoice);$('vBack').addEventListener('click',closeVoice);
 $('toVoice').addEventListener('click',openVoice);
 
-// Azure fallback: record 16 kHz mono WAV in the browser, transcribe on the server
-async function azStart(){try{const stream=await navigator.mediaDevices.getUserMedia({audio:{channelCount:1,echoCancellation:true,noiseSuppression:true}});
-  const ctx=new (window.AudioContext||window.webkitAudioContext)();const src=ctx.createMediaStreamSource(stream);const proc=ctx.createScriptProcessor(4096,1,1);const chunks=[];
-  proc.onaudioprocess=e=>chunks.push(new Float32Array(e.inputBuffer.getChannelData(0)));src.connect(proc);proc.connect(ctx.destination);
-  az={stream,ctx,src,proc,chunks,rate:ctx.sampleRate,timer:setTimeout(()=>{if(az)azStop(false)},20000)};vState(true,'გისმენთ');$('vHint').textContent='დასრულებისას დააჭირეთ მიკროფონს'}
-  catch(_){$('vHint').textContent='მიკროფონზე წვდომა არ არის';vState(false,'გამორთულია')}}
-async function azStop(discard){const r=az;az=null;if(!r)return;clearTimeout(r.timer);r.proc.disconnect();r.src.disconnect();r.stream.getTracks().forEach(t=>t.stop());await r.ctx.close();
-  vState(false,'ვამუშავებ…');if(discard)return;
-  const wav=toWav(r.chunks,r.rate);const res=await fetch('/shop/api/stt',{method:'POST',headers:{'X-CSRF':INFO.csrf,'Content-Type':'application/octet-stream'},body:wav});const j=await res.json().catch(()=>({}));
-  if(j.ok&&j.text){showSaid(j.text);done(j.text)}else{$('vHint').textContent='ვერ გავიგე. სცადეთ თავიდან.';vState(false)}}
-function toWav(chunks,rate){let len=chunks.reduce((a,c)=>a+c.length,0);const data=new Float32Array(len);let o=0;for(const c of chunks){data.set(c,o);o+=c.length}
-  const ratio=rate/16000,n=Math.floor(len/ratio),pcm=new Int16Array(n);for(let i=0;i<n;i++){let s=0,c=0;for(let j=Math.floor(i*ratio);j<Math.min(len,Math.floor((i+1)*ratio));j++){s+=data[j];c++}const v=Math.max(-1,Math.min(1,c?s/c:0));pcm[i]=v<0?v*0x8000:v*0x7FFF}
-  const buf=new ArrayBuffer(44+pcm.length*2),dv=new DataView(buf);const w=(o,s)=>{for(let i=0;i<s.length;i++)dv.setUint8(o+i,s.charCodeAt(i))};
-  w(0,'RIFF');dv.setUint32(4,36+pcm.length*2,true);w(8,'WAVE');w(12,'fmt ');dv.setUint32(16,16,true);dv.setUint16(20,1,true);dv.setUint16(22,1,true);dv.setUint32(24,16000,true);dv.setUint32(28,32000,true);dv.setUint16(32,2,true);dv.setUint16(34,16,true);w(36,'data');dv.setUint32(40,pcm.length*2,true);
-  new Int16Array(buf,44).set(pcm);return new Blob([buf],{type:'audio/wav'})}
+// Record with MediaRecorder; a level meter ends the clip after ~1.3 s of silence once speech was heard (max 20 s).
+async function recStart(){let stream;try{stream=await navigator.mediaDevices.getUserMedia({audio:{channelCount:1,echoCancellation:true,noiseSuppression:true}})}
+  catch(_){$('vHint').textContent='მიკროფონზე წვდომა არ არის';vState(false,'გამორთულია');return}
+  const type=['audio/webm;codecs=opus','audio/webm','audio/mp4','audio/ogg'].find(x=>MediaRecorder.isTypeSupported(x))||'';
+  const mr=new MediaRecorder(stream,type?{mimeType:type}:undefined);const chunks=[];mr.ondataavailable=e=>{if(e.data.size)chunks.push(e.data)};
+  const ctx=new (window.AudioContext||window.webkitAudioContext)();const an=ctx.createAnalyser();an.fftSize=1024;ctx.createMediaStreamSource(stream).connect(an);
+  const buf=new Float32Array(an.fftSize);const t0=Date.now();let heard=false,quietSince=0;
+  mic={stream,ctx,mr,chunks,discard:false,timer:setInterval(()=>{an.getFloatTimeDomainData(buf);let s=0;for(const v of buf)s+=v*v;const rms=Math.sqrt(s/buf.length);
+    if(rms>0.02){heard=true;quietSince=0}else if(heard){quietSince=quietSince||Date.now();if(Date.now()-quietSince>1300)recStop(false)}
+    if(!heard&&Date.now()-t0>9000)recStop(true,'ვერ გაგიგეთ. დააჭირეთ მიკროფონს და თქვით ხელახლა.');
+    if(Date.now()-t0>20000)recStop(false)},100)};
+  mr.onstop=()=>recSend(mr.mimeType||type||'audio/webm',chunks);mr.start(250);vState(true,'გისმენთ');$('vHint').textContent='თქვით, რა გჭირდებათ'}
+function recStop(discard,hint){const m=mic;mic=null;if(!m)return;clearInterval(m.timer);m.discard=discard;
+  try{m.mr.state!=='inactive'&&(m.mr.onstop=discard?null:m.mr.onstop,m.mr.stop())}catch(_){}m.stream.getTracks().forEach(t=>t.stop());m.ctx.close().catch(()=>{});
+  if(discard){vState(false);if(hint)$('vHint').textContent=hint}else{vState(false,'ვამუშავებ…');$('vHint').textContent='ვამუშავებ…'}}
+async function recSend(mime,chunks){const blob=new Blob(chunks,{type:mime});
+  try{const res=await fetch('/shop/api/stt',{method:'POST',headers:{'X-CSRF':INFO.csrf,'Content-Type':mime.split(';')[0]},body:blob});const j=await res.json().catch(()=>({}));
+    if(j.ok&&j.text){showSaid(j.text);done(j.text)}else{$('vHint').textContent='ვერ გავიგე. სცადეთ თავიდან.';vState(false)}}
+  catch(_){$('vHint').textContent='კავშირი ვერ მოხერხდა. სცადეთ თავიდან.';vState(false)}}
 
 (async()=>{const r=await fetch('/shop/api/info');if(r.status===401){location.href='/enter/user';return}INFO=await r.json();
   try{const c=await fetch('/static/catalog-images.json');if(c.ok)Object.assign(IMG,await c.json())}catch(_){}

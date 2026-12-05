@@ -1,65 +1,65 @@
-"""Georgian speech via Azure AI Speech (ka-GE). The browser records and encodes 16 kHz mono 16-bit WAV;
-the server never uses its own microphone."""
+"""Georgian speech via OpenAI: speech-to-text (gpt-4o-transcribe) and text-to-speech (gpt-4o-mini-tts).
+
+The browser records (MediaRecorder, webm/opus or mp4) and uploads the clip; the server never uses its own microphone.
+The same OPENAI_API_KEY as the agent is used. Models can be overridden in .env.
+"""
 from __future__ import annotations
 
 import hashlib
-import os
-import tempfile
 from functools import lru_cache
 
 from packages.contracts.config import env
 
-VOICE = env("AZURE_TTS_VOICE", "ka-GE-EkaNeural")
+STT_MODEL = env("OPENAI_STT_MODEL", "gpt-4o-transcribe")
+TTS_MODEL = env("OPENAI_TTS_MODEL", "gpt-4o-mini-tts")
+TTS_VOICE = env("OPENAI_TTS_VOICE", "coral")
+TTS_STYLE = ("Speak Georgian (ქართული) naturally, warmly and a little slowly and clearly, "
+             "like a patient helper talking to an elderly person.")
+# Domain words help the recognizer with shop and product names.
+STT_PROMPT = "ქართული საუბარი ონლაინ შოპინგზე: ჩაიდანი, პარაცეტამოლი, ვიტამინი, ზუმერი, ელიტ ელექტრონიქსი, ჯი პი სი, ლარი."
 
 
 def available() -> bool:
-    return bool(env("AZURE_SPEECH_KEY") and env("AZURE_SPEECH_REGION"))
+    return bool(env("OPENAI_API_KEY"))
 
 
-def _config():
-    import azure.cognitiveservices.speech as sdk
+def _client():
+    from openai import OpenAI
 
-    cfg = sdk.SpeechConfig(subscription=env("AZURE_SPEECH_KEY"), region=env("AZURE_SPEECH_REGION"))
-    return sdk, cfg
+    return OpenAI(api_key=env("OPENAI_API_KEY"), timeout=60)
 
 
-def transcribe(wav: bytes) -> dict:
+def _ext(content_type: str) -> str:
+    ct = (content_type or "").lower()
+    for key, ext in (("webm", "webm"), ("ogg", "ogg"), ("mp4", "mp4"), ("mpeg", "mp3"), ("wav", "wav")):
+        if key in ct:
+            return ext
+    return "webm"
+
+
+def transcribe(audio: bytes, content_type: str = "audio/webm") -> dict:
     if not available():
         return {"ok": False, "error": "voice_unavailable"}
-    if len(wav) < 2000:
+    if len(audio) < 1500:
         return {"ok": False, "error": "too_short"}
-    sdk, cfg = _config()
-    cfg.speech_recognition_language = "ka-GE"
-    fd, path = tempfile.mkstemp(suffix=".wav")
     try:
-        with os.fdopen(fd, "wb") as f:
-            f.write(wav)
-        rec = sdk.SpeechRecognizer(speech_config=cfg, audio_config=sdk.audio.AudioConfig(filename=path))
-        r = rec.recognize_once()
-        del rec
-        if r.reason == sdk.ResultReason.RecognizedSpeech and r.text.strip():
-            return {"ok": True, "text": r.text.strip()}
-        if r.reason == sdk.ResultReason.NoMatch:
-            return {"ok": False, "error": "no_match"}
-        det = getattr(r, "cancellation_details", None)
-        return {"ok": False, "error": f"canceled: {getattr(det, 'error_details', '')}"[:200]}
-    finally:
-        try:
-            os.remove(path)
-        except OSError:
-            pass
+        r = _client().audio.transcriptions.create(
+            model=STT_MODEL, file=(f"speech.{_ext(content_type)}", audio, content_type or "audio/webm"),
+            language="ka", prompt=STT_PROMPT)
+    except Exception as e:  # network or API error: report, never crash the page
+        return {"ok": False, "error": f"stt_failed: {type(e).__name__}"}
+    text = (getattr(r, "text", "") or "").strip()
+    return {"ok": True, "text": text} if text else {"ok": False, "error": "no_match"}
 
 
 @lru_cache(maxsize=256)
 def _tts_cached(digest: str, text: str) -> bytes | None:
-    sdk, cfg = _config()
-    cfg.speech_synthesis_voice_name = VOICE
-    cfg.set_speech_synthesis_output_format(sdk.SpeechSynthesisOutputFormat.Audio24Khz48KBitRateMonoMp3)
-    syn = sdk.SpeechSynthesizer(speech_config=cfg, audio_config=None)
-    r = syn.speak_text_async(text).get()
-    if r.reason == sdk.ResultReason.SynthesizingAudioCompleted:
-        return bytes(r.audio_data)
-    return None
+    try:
+        r = _client().audio.speech.create(model=TTS_MODEL, voice=TTS_VOICE, input=text,
+                                          instructions=TTS_STYLE, response_format="mp3")
+        return r.content
+    except Exception:
+        return None
 
 
 def synthesize(text: str) -> bytes | None:

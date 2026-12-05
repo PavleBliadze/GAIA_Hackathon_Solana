@@ -66,7 +66,7 @@ class MerchantService:
             for merchant, key in secrets.json("signing_keys.json").items()
         }
         self.fixture = json.loads(
-            (config.ROOT / "fixtures/catalogs/catalog.json").read_text(encoding="utf-8")
+            (config.FIXTURES / "catalogs/catalog.json").read_text(encoding="utf-8")
         )
         self.seed()
 

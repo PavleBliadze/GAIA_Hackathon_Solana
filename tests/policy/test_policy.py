@@ -5,10 +5,10 @@ from datetime import date
 import pytest
 
 from apps.wall.policy import Inputs, evaluate
-from packages.contracts.config import ROOT
+from packages.contracts.config import FIXTURES
 
-PERSONAS = {t["tenant_id"]: t for t in json.loads((ROOT / "fixtures/personas/personas.json").read_text(encoding="utf-8"))["tenants"]}
-TRUSTED = json.loads((ROOT / "fixtures/catalogs/trusted_skus.json").read_text(encoding="utf-8"))
+PERSONAS = {t["tenant_id"]: t for t in json.loads((FIXTURES / "personas/personas.json").read_text(encoding="utf-8"))["tenants"]}
+TRUSTED = json.loads((FIXTURES / "catalogs/trusted_skus.json").read_text(encoding="utf-8"))
 NOW = 1_800_000_000
 
 

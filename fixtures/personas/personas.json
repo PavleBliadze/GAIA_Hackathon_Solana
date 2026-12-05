@@ -43,43 +43,43 @@
         "prescription_allowed": false
       },
       "trusted_merchants": [
-        "m_tsitsinatela",
-        "m_alvani",
-        "m_ia_pharmacy"
+        "m_zoommer",
+        "m_elit",
+        "m_gpc"
       ],
       "favourites": [
-        "m_tsitsinatela"
+        "m_elit"
       ],
       "standing_list": [
         {
           "entry_id": "st_par",
-          "sku": "IA-PAR-500",
-          "merchant_id": "m_ia_pharmacy",
+          "sku": "GPC-286",
+          "merchant_id": "m_gpc",
           "max_qty": 2,
           "max_unit_price": 600,
           "min_interval_days": 7,
           "expires": "2027-06-30",
-          "label_ka": "პარაცეტამოლი 500 მგ — თვეში რამდენჯერმე"
+          "label_ka": "პარაცეტამოლი 500 მგ, ტაბლეტი #20"
         },
         {
           "entry_id": "st_vd3",
-          "sku": "IA-VD3-2000",
-          "merchant_id": "m_ia_pharmacy",
+          "sku": "GPC-52448",
+          "merchant_id": "m_gpc",
           "max_qty": 1,
           "max_unit_price": 2000,
           "min_interval_days": 30,
           "expires": "2027-06-30",
-          "label_ka": "ვიტამინი D3 — თვეში ერთხელ"
+          "label_ka": "ვიტამინი D3, წვეთები"
         },
         {
           "entry_id": "st_tea",
-          "sku": "AL-TEA-100",
-          "merchant_id": "m_alvani",
+          "sku": "GPC-25272",
+          "merchant_id": "m_gpc",
           "max_qty": 2,
-          "max_unit_price": 1000,
+          "max_unit_price": 600,
           "min_interval_days": 7,
           "expires": "2027-06-30",
-          "label_ka": "შავი ჩაი"
+          "label_ka": "გვირილის ჩაი"
         }
       ],
       "onboarded": false
@@ -122,7 +122,7 @@
         "prescription_allowed": false
       },
       "trusted_merchants": [
-        "m_alvani"
+        "m_gpc"
       ],
       "favourites": [],
       "standing_list": []
@@ -167,32 +167,33 @@
         "prescription_allowed": false
       },
       "trusted_merchants": [
-        "m_tsitsinatela",
-        "m_alvani"
+        "m_zoommer",
+        "m_elit",
+        "m_gpc"
       ],
       "favourites": [
-        "m_alvani"
+        "m_zoommer"
       ],
       "standing_list": [
         {
           "entry_id": "st_office_tea",
-          "sku": "AL-TEA-100",
-          "merchant_id": "m_alvani",
+          "sku": "GPC-25272",
+          "merchant_id": "m_gpc",
           "max_qty": 5,
-          "max_unit_price": 1000,
+          "max_unit_price": 600,
           "min_interval_days": 1,
           "expires": "2027-06-30",
           "label_ka": "ოფისის ჩაი"
         },
         {
-          "entry_id": "st_office_bat",
-          "sku": "AL-BAT-AA4",
-          "merchant_id": "m_alvani",
+          "entry_id": "st_office_bulb",
+          "sku": "ZM-48215",
+          "merchant_id": "m_zoommer",
           "max_qty": 3,
-          "max_unit_price": 1000,
+          "max_unit_price": 4000,
           "min_interval_days": 1,
           "expires": "2027-06-30",
-          "label_ka": "ელემენტები AA"
+          "label_ka": "ოფისის ნათურა"
         }
       ]
     }

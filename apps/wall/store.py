@@ -9,7 +9,7 @@ from datetime import datetime, timedelta
 from pathlib import Path
 from zoneinfo import ZoneInfo
 
-from packages.contracts.config import ROOT, SECRETS, db_path
+from packages.contracts.config import FIXTURES, ROOT, SECRETS, db_path
 from packages.contracts.db import DB, dumps, loads
 
 TBILISI = ZoneInfo("Asia/Tbilisi")
@@ -133,7 +133,7 @@ def set_paused(tenant_id: str, paused: bool) -> None:
 
 
 def trusted_skus() -> dict:
-    return json.loads((ROOT / "fixtures" / "catalogs" / "trusted_skus.json").read_text(encoding="utf-8"))
+    return json.loads((FIXTURES / "catalogs" / "trusted_skus.json").read_text(encoding="utf-8"))
 
 
 def merchant_kids() -> dict:
@@ -167,7 +167,7 @@ def standing_last_use(tenant_id: str, entry_id: str) -> int | None:
 def seed() -> None:
     """Load personas + generated passwords. Idempotent: wipes and recreates Wall state."""
     db.reset()
-    personas = json.loads((ROOT / "fixtures" / "personas" / "personas.json").read_text(encoding="utf-8"))
+    personas = json.loads((FIXTURES / "personas" / "personas.json").read_text(encoding="utf-8"))
     accounts = json.loads((SECRETS / "accounts.json").read_text(encoding="utf-8"))
     with db.tx() as c:
         for t in personas["tenants"]:

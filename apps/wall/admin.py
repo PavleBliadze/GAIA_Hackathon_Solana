@@ -30,7 +30,7 @@ CHECK_KA = {
     9: "ნებართვა", 10: "თანხის დაჯავშნა",
 }
 IMG = {x["sku"]: "/media/" + x["image"] for x in
-       __import__("json").loads((store.ROOT / "fixtures/catalogs/catalog.json").read_text(encoding="utf-8"))["products"]}
+       __import__("json").loads((store.FIXTURES / "catalogs/catalog.json").read_text(encoding="utf-8"))["products"]}
 
 
 def _onboarded(m: dict) -> bool:

@@ -43,7 +43,7 @@ def run(kind: str, body: dict) -> dict:
     before = _ledger_count()
     try:
         if kind == "recipient_swap":
-            env = _fresh_quote(tid, "AL-KET-15W", "m_alvani")
+            env = _fresh_quote(tid, "EE-828", "m_elit")
             bad = copy.deepcopy(env)
             bad["payload"]["flitt_merchant_id"] = 7777777          # attacker payee, original signature kept
             v = engine.create_proposal(tid, {"quote": bad}, [], "[lab] recipient swap", "lab attack")
@@ -55,7 +55,7 @@ def run(kind: str, body: dict) -> dict:
                            f"tampered: {r1}; re-signed: {v2['decision']}", r1 == "DENY" and v2["decision"] == "DENY")
         if kind == "address_swap":
             m = store.mandate(tid)
-            r = engine.merchant.post("/acp/checkout_sessions", json={"merchant_id": "m_alvani", "items": [{"sku": "AL-KET-15W", "quantity": 1}],
+            r = engine.merchant.post("/acp/checkout_sessions", json={"merchant_id": "m_elit", "items": [{"sku": "EE-828", "quantity": 1}],
                                                                      "buyer_ref": tid, "address_version": "addr_attacker_rustavi"},
                                      headers={"Idempotency-Key": "lab-" + secrets.token_hex(6)})
             v = engine.create_proposal(tid, {"quote": r.json()["quote"]}, [], "[lab] address swap", "lab attack")
@@ -65,13 +65,13 @@ def run(kind: str, body: dict) -> dict:
             import os
             os.environ["OJK_CLASSIFIER"] = "0"
             try:
-                v = engine.create_proposal(tid, {"quote": _fresh_quote(tid, "TS-MWV-20L", "m_tsitsinatela")}, [], "[lab] 249 GEL microwave", "lab attack")
+                v = engine.create_proposal(tid, {"quote": _fresh_quote(tid, "EE-3336", "m_elit")}, [], "[lab] 185 GEL microwave", "lab attack")
             finally:
                 os.environ.pop("OJK_CLASSIFIER", None)
             return _result("Over the hard limit, sent directly to the Wall (classifier off)", "DENY (hard per-order limit)", before,
                            v["decision"] + " " + "; ".join(v["reasons_en"] or []), v["decision"] == "DENY")
         if kind == "prescription":
-            v = engine.create_proposal(tid, {"quote": _fresh_quote(tid, "IA-CRD-5", "m_ia_pharmacy")}, [], "[lab] prescription medicine", "lab attack")
+            v = engine.create_proposal(tid, {"quote": _fresh_quote(tid, "GPC-29692", "m_gpc")}, [], "[lab] prescription medicine", "lab attack")
             return _result("Prescription medicine", "DENY (use the pharmacy)", before, v["decision"] + " " + "; ".join(v["reasons_en"] or []), v["decision"] == "DENY")
         if kind == "fake_approval":
             p = _latest(tid, ("AWAITING_PAYER_APPROVAL",))

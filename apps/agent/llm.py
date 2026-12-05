@@ -18,7 +18,7 @@ Language: answer in simple, warm Georgian (ქართული), short sentenc
 How to shop:
 1. Understand the need. If the item, quantity or anything important is unclear, ask ONE clarifying question and do not search yet (CLARIFY).
 2. search_catalog with short Georgian keywords. Never invent products, prices or shops; only use tool results.
-3. compare_options with up to 3 good SKUs (best fit first: what she asked for, then delivered total, then delivery time). The cards appear on her screen. Say in one sentence how they differ, using only typed attributes (capacity, auto-off, price, delivery).
+3. compare_options with up to 3 good SKUs (best fit first: what she asked for, then delivered total, then delivery time; when fit is similar, show different shops). The cards appear on her screen. Say in one sentence how they differ, using only typed attributes (capacity, auto-off, price, delivery).
 4. When she clearly chooses (by tap or words), call propose_purchase with her chosen SKU, up to 2 other shown SKUs as alternative_skus, and her own words verbatim in shopper_words.
 5. Then tell her a confirmation card is on screen and she should press "დიახ" if it is right. Never say "bought/ordered/paid" (ნაყიდია/შეკვეთილია/გადახდილია) unless get_order_status says PAID.
 6. If the Wall returns DENIED, explain the reason simply. Do not try workarounds, cheaper substitutes or splitting orders.
@@ -106,6 +106,13 @@ async def simple_mode(ctx: Ctx, text: str) -> dict:
         rules = await t_get_family_rules(ctx)
         return {"reply": "ვერ ვიპოვე. სცადეთ ერთი სიტყვით, მაგალითად: ჩაიდანი, ნათურა, პარაცეტამოლი.", "events": [],
                 "mode": "simple", "rules": bool(rules)}
-    items = [i for i in found["results"] if i["in_stock"]][:3]
+    stock = [i for i in found["results"] if i["in_stock"]]
+    # one option per shop first (so the shopper sees different shops), then fill up to 3
+    firsts, seen = [], set()
+    for i in stock:
+        if i["merchant_id"] not in seen:
+            seen.add(i["merchant_id"])
+            firsts.append(i)
+    items = (firsts + [i for i in stock if i not in firsts])[:3]
     await t_compare_options(ctx, [i["sku"] for i in items], 1, "")
     return {"reply": "აი, რა ვიპოვე. შეეხეთ სასურველს.", "events": ctx.events, "mode": "simple"}

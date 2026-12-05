@@ -34,6 +34,9 @@ def _load_dotenv() -> None:
 
 _load_dotenv()
 
+# Catalog + personas. Tests point this at tests/fixtures (the frozen fictional catalog).
+FIXTURES = Path(os.environ.get("OJAKHI_FIXTURES") or ROOT / "fixtures")
+
 # Corporate TLS interception on dev machines: trust the OS certificate store.
 try:  # pragma: no cover
     import truststore

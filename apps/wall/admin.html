@@ -71,7 +71,7 @@ function renderWelcome(){const c=$('wcard');const st=W.step;let h='';
     <div class="row"><span>•••••••${esc(W.id.personal_no.slice(-4))}</span><span>${esc(W.id.birth_date)}</span></div></div>
     <div class="wnav"><button class="btn primary" data-go="3">გაგრძელება</button></div>`;
   if(st===3)h=bars(2)+`<h1>სანდო მაღაზიები</h1><p class="sub">მხოლოდ ამ მაღაზიებიდან შეიძლება ყიდვა.</p>
-    <div class="sec">${S.shops.map(s=>`<button class="choice" data-shop="${s.id}" aria-pressed="${W.shops.has(s.id)}"><span class="t"><b>${esc(s.name)}</b><small>${s.id==='m_ia_pharmacy'?'აფთიაქი':'სახლი და ტექნიკა'}</small></span><span class="toggle" aria-hidden="true" style="pointer-events:none" aria-pressed="${W.shops.has(s.id)}"></span></button>`).join('')}</div>
+    <div class="sec">${S.shops.map(s=>`<button class="choice" data-shop="${s.id}" aria-pressed="${W.shops.has(s.id)}"><span class="t"><b>${esc(s.name)}</b><small>${s.id==='m_gpc'?'აფთიაქი':'ტექნიკა და სახლი'}</small></span><span class="toggle" aria-hidden="true" style="pointer-events:none" aria-pressed="${W.shops.has(s.id)}"></span></button>`).join('')}</div>
     <div class="err">${esc(W.err)}</div>
     <div class="wnav"><button class="btn soft" data-go="2">უკან</button><button class="btn primary" data-next="4">გაგრძელება</button></div>`;
   if(st===4)h=bars(3)+`<h1>კატეგორიები</h1><p class="sub">რა ტიპის ნივთების ყიდვა შეიძლება.</p>
@@ -129,7 +129,7 @@ $('side').addEventListener('click',async e=>{const b=e.target.closest('button');
   if(b.dataset.lim){const[,k,d]=b.dataset.lim.split(':');bump(S.limits,k,+d);renderSide();saveSettings()}
   if(b.id==='addCard'){b.disabled=true;try{const j=await post('/admin/api/card');location.href=j.checkout_url}catch(x){toast(x.message);b.disabled=false}}});
 
-function tile(p,btn){return `<div class="tile"><img src="${esc(p.img)}" alt=""><span class="n">${esc(p.name)}</span><span class="s">${esc(p.shop)} · ${esc(day(p.when))}</span><span class="p">${fmt(p.price)} ₾</span>${btn}</div>`}
+function tile(p,btn){return `<div class="tile"><div class="ph"><img src="${esc(p.img)}" alt=""><span class="shop">${esc(p.shop)}</span></div><span class="n">${esc(p.name)}</span><span class="s">მიტანა ${esc(day(p.when))}</span><span class="p">${fmt(p.price)} ₾</span>${btn}</div>`}
 function reqCard(r){const u=UI[r.id]||(UI[r.id]={sel:null,alts:false,trace:false,fresh:true});
   const pending=r.status==='AWAITING_PAYER_APPROVAL';
   // the admin may pick an alternative: it takes the main slot, the original goes into the list

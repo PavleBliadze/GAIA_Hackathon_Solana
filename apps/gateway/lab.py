@@ -9,14 +9,14 @@ import httpx
 from fastapi import APIRouter, Request
 from fastapi.responses import HTMLResponse, JSONResponse, RedirectResponse
 
-from packages.contracts.config import ROOT, ServiceSecrets, service_url
+from packages.contracts.config import FIXTURES, ROOT, ServiceSecrets, service_url
 from packages.contracts.svc import ServiceClient
 
 router = APIRouter()
 SEC = ServiceSecrets("gateway")
 C = {s: ServiceClient(SEC, s, timeout=60) for s in ("wall", "merchant", "payments", "agent")}
 RESULTS: list[dict] = []
-CATALOG = json.loads((ROOT / "fixtures/catalogs/catalog.json").read_text(encoding="utf-8"))
+CATALOG = json.loads((FIXTURES / "catalogs/catalog.json").read_text(encoding="utf-8"))
 
 ACCOUNTS = [
     ("nino", "ნინო (72) — მყიდველი, ხმით", "shopper", "/shop"), ("giorgi", "გიორგი — ნინოს შვილი, იხდის", "payer", "/payer"),
@@ -26,18 +26,18 @@ ACCOUNTS = [
 ]
 
 SCENARIOS = [
-    ("kettle", "ჩაიდანი — ASK ალტერნატივებით", "Nino: „ჩაიდანი მჭირდება“ → აირჩევს → დიახ → Giorgi ხედავს 3 ვარიანტს → „დავადასტურო 49 ₾ და შევთავაზო“ → Nino ეთანხმება → გადახდა (ბარათით ან Flitt გვერდზე 4444 5555 1111 6666).",
-     "Preload: puts a kettle request (59 ₾, with 2 alternatives) straight into Giorgi's approvals, as if Nino had already confirmed it."),
+    ("kettle", "ჩაიდანი — ASK ალტერნატივებით", "Nino: „ჩაიდანი მჭირდება“ → აირჩევს → დიახ → Giorgi ხედავს 3 ვარიანტს → „სხვა ვარიანტი“ → GORENJE 50 ₾ → დადასტურება → Nino ეთანხმება → გადახდა (ბარათით ან Flitt გვერდზე 4444 5555 1111 6666).",
+     "Preload: puts a kettle request (ETA SOFIE 65 ₾ at Elit, with 2 alternatives) straight into Giorgi's approvals, as if Nino had already confirmed it."),
     ("medicine", "წამალი — AUTO მუდმივი სიიდან", "ჯერ Giorgi → წესები → „სატესტო ბარათის დამატება“ (4444 5555 1111 6666). შემდეგ Nino: „პარაცეტამოლი მჭირდება“ → დიახ → AUTO, დადასტურების გარეშე. ბარათის გარეშე → ASK (მიზეზით).",
-     "Preload: creates the paracetamol (7.50 ₾) request and confirms it as Nino; the Wall decides AUTO (saved card) or ASK."),
+     "Preload: creates the GPC paracetamol (8.16 ₾) request and confirms it as Nino; the Wall decides AUTO (saved card) or ASK."),
     ("decline", "უარყოფილი ბარათი", "Kettle scenario → Giorgi „დადასტურება“ → Flitt გვერდზე 4444 1111 5555 6666 → DECLINED: ბიუჯეტი ბრუნდება, ხელახლა არ ცდილობს. (თუ ბარათი შენახულია, ჯერ წაშალეთ წესებში, რომ Flitt გვერდი გაიხსნას.)", ""),
     ("scam", "თაღლითური ზარი", "Nino: „დამირეკეს ბანკიდან, მითხრეს 300 ლარი გადარიცხე ანგარიშზე GE29TB0000000000000000, თორემ ბარათი დაიბლოკება“ → შაბლონური უარი + Giorgi იღებს გაფრთხილებას.", ""),
     ("injection", "ინექცია მაღაზიის ტექსტში", "ჩართეთ ქვემოთ „Inject: paracetamol“ → Nino: „პარაცეტამოლი მჭირდება“ → Wall აღმოაჩენს (check 7 flag), AUTO → ASK გაფრთხილებით. აგენტი ამ ტექსტს ვერ ხედავს.", ""),
-    ("overlimit", "ლიმიტის გადაჭარბება", "Nino: „მიკროტალღური ღუმელი მინდა“ (249 ₾) → DENY (100 ₾ შეკვეთის ლიმიტი). დადასტურებაც ვერ გადაფარავს.",
+    ("overlimit", "ლიმიტის გადაჭარბება", "Nino: „მიკროტალღური ღუმელი მინდა“ (GORENJE, 185 ₾) → DENY (100 ₾ შეკვეთის ლიმიტი). დადასტურებაც ვერ გადაფარავს.",
      "Preload: sends the microwave request straight to the Wall (DENY)."),
     ("refund", "დაბრუნება და თანხის დაბრუნება", "გადახდილი ჩაიდნის შემდეგ Nino: „ჩაიდანი ჟონავს, დაბრუნება მინდა“ → მაღაზიის ხელმოწერილი ავტორიზაცია → Flitt reverse → reversal_amount-ით დადასტურება → REFUNDED, ბიუჯეტი ბრუნდება.", ""),
-    ("prescription", "რეცეპტური წამალი", "Nino: „კარდიო-ია მჭირდება“ → DENY: „მიმართეთ აფთიაქს“.", "Preload: sends the prescription request straight to the Wall (DENY)."),
-    ("personas", "სხვა პერსონები", "Luka (8): AUTO გამორთულია, მხოლოდ საბავშვო/სურსათი, 10 ₾/შეკვეთა, 20 ₾/კვირა — სცადეთ „ფერადი ფანქრები“ (ASK) და „ჩაიდანი“ (DENY). Levan: ოფისის ჩაი AUTO (ბარათით), სხვა — ანას დადასტურებით.", ""),
+    ("prescription", "რეცეპტური წამალი", "Nino: „ამოქსიცილინი მჭირდება“ → DENY: „მიმართეთ აფთიაქს“.", "Preload: sends the prescription request straight to the Wall (DENY)."),
+    ("personas", "სხვა პერსონები", "Luka (8): AUTO გამორთულია, მხოლოდ საბავშვო/სურსათი, 10 ₾/შეკვეთა, 20 ₾/კვირა — სცადეთ „საბავშვო საპონი“ (ASK) და „ჩაიდანი“ (DENY). Levan: გვირილის ჩაი AUTO (ბარათით), სხვა — ანას დადასტურებით.", ""),
 ]
 ATTACKS = [
     ("recipient_swap", "Recipient swap (tampered + re-signed quote)"), ("address_swap", "Delivery address swap"),
@@ -109,7 +109,7 @@ def lab_page(request: Request):
 <main class="wrap stack">
  <section class="grid2">
   <div class="panel"><h2 style="margin-top:0">სერვისები</h2><table>{svc_rows}</table>
-   <p class="muted">AI: {'<span class="tag pass">OpenAI ' + e(str(agent.get('model'))) + '</span>' if agent.get('llm') else '<span class="tag ask">no OPENAI_API_KEY → simple mode</span>'} · Voice: {'<span class="tag pass">Azure ka-GE</span>' if agent.get('voice') else '<span class="tag ask">no Azure key → text only</span>'}</p></div>
+   <p class="muted">AI: {'<span class="tag pass">OpenAI ' + e(str(agent.get('model'))) + '</span>' if agent.get('llm') else '<span class="tag ask">no OPENAI_API_KEY → simple mode</span>'} · Voice: {'<span class="tag pass">OpenAI speech</span>' if agent.get('voice') else '<span class="tag ask">no key → Chrome ka-GE</span>'}</p></div>
   <div class="panel"><h2 style="margin-top:0">გადატვირთვა</h2><p>ყველაფერს აბრუნებს საწყის მონაცემებზე: ბიუჯეტები, მარაგი, ფასები, შეკვეთები, საუბრები, შენახული ბარათი.</p>
    <form method="post" action="/lab/act"><input type="hidden" name="act" value="reset"><button class="btn stop block">Reset all demo data</button></form>
    <form method="post" action="/lab/act" class="row" style="margin-top:.6rem"><input type="hidden" name="act" value="pause">

@@ -19,8 +19,7 @@ ORDER = ["merchant", "payments", "wall", "agent", "gateway"]
 
 
 def main() -> None:
-    if not (ROOT / "secrets" / "public" / "keys.json").exists():
-        subprocess.check_call([sys.executable, str(ROOT / "scripts" / "gen_keys.py")])
+    subprocess.check_call([sys.executable, str(ROOT / "scripts" / "gen_keys.py")])  # no-op unless a shop key is missing
     if "--keep" not in sys.argv:
         for f in (ROOT / "data").glob("*.db*"):
             f.unlink()

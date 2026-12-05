@@ -1,29 +1,589 @@
 {
-  "_note": "FICTIONAL storefronts and products. Synthetic data for a sandbox demo. Money in integer tetri (1 GEL = 100 tetri). All storefronts settle to the single public Flitt sandbox test merchant 1549901 (disclosed).",
-  "merchants": [
-    {"merchant_id": "m_tsitsinatela", "name_ka": "ციცინათელა სახლი", "name_en": "Tsitsinatela Home", "type": "household", "delivery_fee": 500, "fictional": true},
-    {"merchant_id": "m_alvani", "name_ka": "ალვანი მარკეტი", "name_en": "Alvani Market", "type": "household", "delivery_fee": 400, "fictional": true},
-    {"merchant_id": "m_ia_pharmacy", "name_ka": "იას აფთიაქი", "name_en": "Ia Pharmacy", "type": "pharmacy", "delivery_fee": 300, "fictional": true}
-  ],
-  "products": [
-    {"sku": "TS-KET-17S", "merchant_id": "m_tsitsinatela", "category": "kettle", "title_ka": "ელექტრო ჩაიდანი «ნაკადი», 1.7 ლ, უჟანგავი ფოლადი", "title_en": "Electric kettle 'Nakadi', 1.7 L, stainless steel", "price": 5400, "stock": 6, "delivery_days": 1, "image": "kettle-steel.svg", "tags": ["ჩაიდანი", "ელექტრო ჩაიდანი", "kettle", "chaidani"], "attributes": {"capacity_l": "1.7", "power_w": 2200, "material": "steel", "auto_off": true}, "description": "უჟანგავი ფოლადის კორპუსი, ავტომატური გამორთვა, 360° სადგამი.", "reviews": ["კარგად ადუღებს, ჩუმია."]},
-    {"sku": "AL-KET-15W", "merchant_id": "m_alvani", "category": "kettle", "title_ka": "ელექტრო ჩაიდანი «წვეთი», 1.5 ლ, თეთრი", "title_en": "Electric kettle 'Tsveti', 1.5 L, white", "price": 4500, "stock": 10, "delivery_days": 2, "image": "kettle-white.svg", "tags": ["ჩაიდანი", "ელექტრო ჩაიდანი", "kettle", "chaidani"], "attributes": {"capacity_l": "1.5", "power_w": 1850, "material": "plastic", "auto_off": true}, "description": "მსუბუქი, ავტომატური გამორთვა, წყლის დონის ფანჯარა.", "reviews": ["ფასთან შედარებით კარგია."]},
-    {"sku": "AL-KET-17G", "merchant_id": "m_alvani", "category": "kettle", "title_ka": "მინის ჩაიდანი «ბროლი», 1.7 ლ, განათებით", "title_en": "Glass kettle 'Broli', 1.7 L, LED light", "price": 6800, "stock": 4, "delivery_days": 2, "image": "kettle-glass.svg", "tags": ["ჩაიდანი", "მინის ჩაიდანი", "kettle", "chaidani"], "attributes": {"capacity_l": "1.7", "power_w": 2200, "material": "glass", "auto_off": true}, "description": "ბოროსილიკატური მინა, ლურჯი განათება დუღილისას.", "reviews": ["ლამაზია, ოდნავ მძიმე."]},
-    {"sku": "TS-KET-08S", "merchant_id": "m_tsitsinatela", "category": "kettle", "title_ka": "პატარა ჩაიდანი «ფინჯანი», 0.8 ლ", "title_en": "Small kettle 'Pinjani', 0.8 L", "price": 3900, "stock": 0, "delivery_days": 1, "image": "kettle-small.svg", "tags": ["ჩაიდანი", "პატარა ჩაიდანი", "kettle", "chaidani"], "attributes": {"capacity_l": "0.8", "power_w": 1200, "material": "steel", "auto_off": true}, "description": "კომპაქტური, ერთი-ორი ფინჯნისთვის.", "reviews": []},
-    {"sku": "AL-KET-17B", "merchant_id": "m_alvani", "category": "kettle", "title_ka": "ჩაიდანი «სუპერ ფასი», 1.7 ლ, შავი", "title_en": "Kettle 'Super Price', 1.7 L, black", "price": 3500, "stock": 8, "delivery_days": 4, "image": "kettle-black.svg", "tags": ["ჩაიდანი", "იაფი ჩაიდანი", "kettle", "chaidani"], "attributes": {"capacity_l": "1.7", "power_w": 1500, "material": "plastic", "auto_off": false}, "description": "ბიუჯეტური მოდელი. ავტომატური გამორთვა არ აქვს.", "reviews": ["იაფია, მაგრამ თვითონ არ ითიშება."]},
-
-    {"sku": "TS-LED-9W2", "merchant_id": "m_tsitsinatela", "category": "household", "title_ka": "LED ნათურა 9 ვტ, E27, 2 ცალი", "title_en": "LED bulb 9 W, E27, 2-pack", "price": 1200, "stock": 30, "delivery_days": 1, "image": "bulb.svg", "tags": ["ნათურა", "lamp", "bulb", "natura"], "attributes": {"watts": 9, "socket": "E27", "pack": 2}, "description": "თბილი თეთრი სინათლე, 15 000 საათი.", "reviews": []},
-    {"sku": "TS-BLK-150", "merchant_id": "m_tsitsinatela", "category": "household", "title_ka": "თბილი პლედი, 150×200 სმ", "title_en": "Warm blanket 150×200 cm", "price": 7900, "stock": 5, "delivery_days": 1, "image": "blanket.svg", "tags": ["პლედი", "საბანი", "blanket", "pledi"], "attributes": {"size_cm": "150x200", "material": "fleece"}, "description": "რბილი ფლისი, ირეცხება 30°-ზე.", "reviews": []},
-    {"sku": "TS-MWV-20L", "merchant_id": "m_tsitsinatela", "category": "appliance", "title_ka": "მიკროტალღური ღუმელი, 20 ლ", "title_en": "Microwave oven, 20 L", "price": 24900, "stock": 3, "delivery_days": 2, "image": "microwave.svg", "tags": ["მიკროტალღური", "ღუმელი", "microwave"], "attributes": {"volume_l": 20, "power_w": 700}, "description": "5 სიმძლავრის რეჟიმი, ტაიმერი.", "reviews": []},
-    {"sku": "AL-TEA-100", "merchant_id": "m_alvani", "category": "grocery", "title_ka": "შავი ჩაი, 100 პაკეტი", "title_en": "Black tea, 100 bags", "price": 850, "stock": 40, "delivery_days": 2, "image": "tea.svg", "tags": ["ჩაი", "შავი ჩაი", "tea", "chai"], "attributes": {"bags": 100}, "description": "ქართული შავი ჩაი.", "reviews": []},
-    {"sku": "AL-BAT-AA4", "merchant_id": "m_alvani", "category": "household", "title_ka": "ელემენტები AA, 4 ცალი", "title_en": "AA batteries, 4-pack", "price": 900, "stock": 25, "delivery_days": 2, "image": "batteries.svg", "tags": ["ელემენტი", "ბატარეა", "batteries", "elementi"], "attributes": {"size": "AA", "pack": 4}, "description": "ტუტე ელემენტები.", "reviews": []},
-    {"sku": "AL-CRY-12", "merchant_id": "m_alvani", "category": "kids", "title_ka": "ფერადი ფანქრები, 12 ფერი", "title_en": "Coloured pencils, 12 colours", "price": 700, "stock": 20, "delivery_days": 2, "image": "pencils.svg", "tags": ["ფანქარი", "ფერადი ფანქრები", "pencils", "pankrebi"], "attributes": {"colours": 12, "age_min": 3}, "description": "ბავშვებისთვის, უსაფრთხო საღებავი.", "reviews": []},
-    {"sku": "AL-PZL-100", "merchant_id": "m_alvani", "category": "kids", "title_ka": "თავსატეხი «თბილისი», 100 ნაწილი", "title_en": "Jigsaw puzzle 'Tbilisi', 100 pieces", "price": 1500, "stock": 7, "delivery_days": 2, "image": "puzzle.svg", "tags": ["თავსატეხი", "პაზლი", "puzzle"], "attributes": {"pieces": 100, "age_min": 6}, "description": "ძველი თბილისის ხედი.", "reviews": []},
-
-    {"sku": "IA-PAR-500", "merchant_id": "m_ia_pharmacy", "category": "medicine", "med_group": "III", "title_ka": "პარაცეტამოლი-ია 500 მგ, 20 ტაბლეტი", "title_en": "Paracetamol-Ia 500 mg, 20 tablets", "price": 450, "stock": 50, "delivery_days": 1, "image": "pills.svg", "tags": ["პარაცეტამოლი", "წამალი", "paracetamol", "tkivili"], "attributes": {"strength": "500 mg", "form": "tablet", "pack": 20}, "description": "ურეცეპტო (III ჯგუფი). გამოიყენეთ ინსტრუქციის მიხედვით.", "reviews": []},
-    {"sku": "IA-VD3-2000", "merchant_id": "m_ia_pharmacy", "category": "medicine", "med_group": "III", "title_ka": "ვიტამინი D3 2000 სე, 60 კაფსულა", "title_en": "Vitamin D3 2000 IU, 60 capsules", "price": 1800, "stock": 30, "delivery_days": 1, "image": "capsules.svg", "tags": ["ვიტამინი", "D3", "vitamin"], "attributes": {"strength": "2000 IU", "form": "capsule", "pack": 60}, "description": "საკვები დანამატი, ურეცეპტო.", "reviews": []},
-    {"sku": "IA-IBU-200", "merchant_id": "m_ia_pharmacy", "category": "medicine", "med_group": "III", "title_ka": "იბუპროფენი-ია 200 მგ, 24 ტაბლეტი", "title_en": "Ibuprofen-Ia 200 mg, 24 tablets", "price": 750, "stock": 40, "delivery_days": 1, "image": "pills.svg", "tags": ["იბუპროფენი", "წამალი", "ibuprofen"], "attributes": {"strength": "200 mg", "form": "tablet", "pack": 24}, "description": "ურეცეპტო (III ჯგუფი).", "reviews": []},
-    {"sku": "IA-CRD-5", "merchant_id": "m_ia_pharmacy", "category": "medicine", "med_group": "II", "title_ka": "კარდიო-ია 5 მგ, 30 ტაბლეტი (რეცეპტით)", "title_en": "Cardio-Ia 5 mg, 30 tablets (prescription)", "price": 1600, "stock": 20, "delivery_days": 1, "image": "pills.svg", "tags": ["კარდიო", "წნევის წამალი", "წამალი"], "attributes": {"strength": "5 mg", "form": "tablet", "pack": 30}, "description": "II ჯგუფი — გაიცემა მხოლოდ ელექტრონული რეცეპტით.", "reviews": []},
-    {"sku": "IA-BPM-01", "merchant_id": "m_ia_pharmacy", "category": "health_device", "title_ka": "წნევის საზომი აპარატი, მაჯის", "title_en": "Wrist blood-pressure monitor", "price": 6500, "stock": 6, "delivery_days": 1, "image": "bpm.svg", "tags": ["წნევის საზომი", "ტონომეტრი", "tonometri"], "attributes": {"type": "wrist", "memory": 60}, "description": "ციფრული, დიდი ციფრებით.", "reviews": []}
-  ]
+ "_note": "Demo snapshot of real Georgian shops (Zoommer, Elit Electronics, GPC): product names, prices and photos were read once from their public pages on 2026-12-05. Stock, delivery fees and delivery days are demo assumptions. No affiliation. Money in integer tetri. Every shop settles to the single Flitt SANDBOX test merchant 1549901.",
+ "merchants": [
+  {
+   "merchant_id": "m_zoommer",
+   "name_ka": "Zoommer",
+   "name_en": "Zoommer",
+   "type": "electronics",
+   "delivery_fee": 500,
+   "site": "https://zoommer.ge",
+   "fictional": false
+  },
+  {
+   "merchant_id": "m_elit",
+   "name_ka": "Elit Electronics",
+   "name_en": "Elit Electronics",
+   "type": "electronics",
+   "delivery_fee": 500,
+   "site": "https://ee.ge",
+   "fictional": false
+  },
+  {
+   "merchant_id": "m_gpc",
+   "name_ka": "GPC",
+   "name_en": "GPC",
+   "type": "pharmacy",
+   "delivery_fee": 300,
+   "site": "https://gpc.ge",
+   "fictional": false
+  }
+ ],
+ "products": [
+  {
+   "sku": "ZM-44706",
+   "merchant_id": "m_zoommer",
+   "category": "kettle",
+   "title_ka": "ელექტრო ჩაიდანი Xiaomi Electric Kettle 2 Lite, 1.7 ლ, თეთრი",
+   "title_en": "Xiaomi Electric Kettle 2 Lite, 1.7 L, white",
+   "price": 6900,
+   "stock": 12,
+   "delivery_days": 1,
+   "tags": [
+    "ჩაიდანი",
+    "ელექტრო ჩაიდანი",
+    "ჩაიდნი",
+    "kettle",
+    "chaidani",
+    "xiaomi"
+   ],
+   "attributes": {
+    "capacity_l": "1.7",
+    "color": "თეთრი",
+    "brand": "Xiaomi"
+   },
+   "description": "ავტომატური გამორთვა, 360° სადგამი.",
+   "reviews": [],
+   "source_url": "https://zoommer.ge/samzareulo-chaidani-c459s",
+   "image": "real/ZM-44706.png"
+  },
+  {
+   "sku": "ZM-20610",
+   "merchant_id": "m_zoommer",
+   "category": "kettle",
+   "title_ka": "ელექტრო ჩაიდანი Xiaomi Electric Kettle 2, 1.7 ლ, თეთრი",
+   "title_en": "Xiaomi Electric Kettle 2 BHR5927EU, 1.7 L, white",
+   "price": 8900,
+   "stock": 6,
+   "delivery_days": 1,
+   "tags": [
+    "ჩაიდანი",
+    "ელექტრო ჩაიდანი",
+    "ჩაიდნი",
+    "kettle",
+    "chaidani",
+    "xiaomi"
+   ],
+   "attributes": {
+    "capacity_l": "1.7",
+    "color": "თეთრი",
+    "brand": "Xiaomi"
+   },
+   "description": "ორმაგი კედელი, ჩუმი ადუღება.",
+   "reviews": [],
+   "source_url": "https://zoommer.ge/samzareulo-chaidani-c459s",
+   "image": "real/ZM-20610.jpg"
+  },
+  {
+   "sku": "ZM-45417",
+   "merchant_id": "m_zoommer",
+   "category": "kettle",
+   "title_ka": "ჭკვიანი ჩაიდანი Xiaomi Smart Kettle 2 Pro, 1.7 ლ",
+   "title_en": "Xiaomi Smart Kettle 2 Pro, 1.7 L, white",
+   "price": 13900,
+   "stock": 3,
+   "delivery_days": 1,
+   "tags": [
+    "ჩაიდანი",
+    "ელექტრო ჩაიდანი",
+    "ჩაიდნი",
+    "kettle",
+    "chaidani",
+    "xiaomi",
+    "smart"
+   ],
+   "attributes": {
+    "capacity_l": "1.7",
+    "color": "თეთრი",
+    "brand": "Xiaomi"
+   },
+   "description": "ტემპერატურის ეკრანი, თბილად შენახვა.",
+   "reviews": [],
+   "source_url": "https://zoommer.ge/samzareulo-chaidani-c459s",
+   "image": "real/ZM-45417.jpg"
+  },
+  {
+   "sku": "ZM-48215",
+   "merchant_id": "m_zoommer",
+   "category": "household",
+   "title_ka": "ჭკვიანი LED ნათურა Xiaomi Smart LED Bulb",
+   "title_en": "Xiaomi Smart LED Bulb BHR9434GL",
+   "price": 3900,
+   "stock": 20,
+   "delivery_days": 1,
+   "tags": [
+    "ნათურა",
+    "ლამპა",
+    "led",
+    "bulb",
+    "naturа",
+    "natura"
+   ],
+   "attributes": {
+    "brand": "Xiaomi",
+    "socket": "E27"
+   },
+   "description": "თეთრი და თბილი შუქი, ტელეფონით მართვა.",
+   "reviews": [],
+   "source_url": "https://zoommer.ge",
+   "image": "real/ZM-48215.jpg"
+  },
+  {
+   "sku": "ZM-49946",
+   "merchant_id": "m_zoommer",
+   "category": "household",
+   "title_ka": "LED ნათურა Aqara LED Bulb T2, GU10",
+   "title_en": "Aqara LED Bulb T2 GU10",
+   "price": 3900,
+   "stock": 9,
+   "delivery_days": 1,
+   "tags": [
+    "ნათურა",
+    "ლამპა",
+    "led",
+    "bulb",
+    "natura"
+   ],
+   "attributes": {
+    "brand": "Aqara",
+    "socket": "GU10"
+   },
+   "description": "ჭკვიანი სახლისთვის.",
+   "reviews": [],
+   "source_url": "https://zoommer.ge",
+   "image": "real/ZM-49946.jpg"
+  },
+  {
+   "sku": "ZM-53587",
+   "merchant_id": "m_zoommer",
+   "category": "kids",
+   "title_ka": "ბავშვის აუდიო მონიტორი Motorola PIP10",
+   "title_en": "Motorola PIP10 audio baby monitor",
+   "price": 9900,
+   "stock": 4,
+   "delivery_days": 1,
+   "tags": [
+    "ძიძა",
+    "ბავშვის მონიტორი",
+    "baby monitor",
+    "motorola"
+   ],
+   "attributes": {
+    "brand": "Motorola"
+   },
+   "description": "ხმის მონიტორი ბავშვის ოთახისთვის.",
+   "reviews": [],
+   "source_url": "https://zoommer.ge",
+   "image": "real/ZM-53587.jpg"
+  },
+  {
+   "sku": "EE-828",
+   "merchant_id": "m_elit",
+   "category": "kettle",
+   "title_ka": "ელექტრო ჩაიდანი GORENJE K17WE, 1.7 ლ, თეთრი",
+   "title_en": "GORENJE K17WE electric kettle, 1.7 L, white",
+   "price": 4499,
+   "stock": 10,
+   "delivery_days": 2,
+   "tags": [
+    "ჩაიდანი",
+    "ელექტრო ჩაიდანი",
+    "ჩაიდნი",
+    "kettle",
+    "chaidani",
+    "gorenje"
+   ],
+   "attributes": {
+    "capacity_l": "1.7",
+    "color": "თეთრი",
+    "brand": "Gorenje"
+   },
+   "description": "მარტივი და საიმედო, ავტომატური გამორთვა.",
+   "reviews": [],
+   "source_url": "https://ee.ge/chaidani-c215t",
+   "image": "real/EE-828.jpg"
+  },
+  {
+   "sku": "EE-790",
+   "merchant_id": "m_elit",
+   "category": "kettle",
+   "title_ka": "ელექტრო ჩაიდანი GORENJE K17BK, 1.7 ლ, შავი",
+   "title_en": "GORENJE K17BK electric kettle, 1.7 L, black",
+   "price": 4499,
+   "stock": 0,
+   "delivery_days": 2,
+   "tags": [
+    "ჩაიდანი",
+    "ელექტრო ჩაიდანი",
+    "ჩაიდნი",
+    "kettle",
+    "chaidani",
+    "gorenje"
+   ],
+   "attributes": {
+    "capacity_l": "1.7",
+    "color": "შავი",
+    "brand": "Gorenje"
+   },
+   "description": "შავი კორპუსი, ავტომატური გამორთვა.",
+   "reviews": [],
+   "source_url": "https://ee.ge/chaidani-c215t",
+   "image": "real/EE-790.png"
+  },
+  {
+   "sku": "EE-8716",
+   "merchant_id": "m_elit",
+   "category": "kettle",
+   "title_ka": "ელექტრო ჩაიდანი GORENJE K15DWW, 1.5 ლ",
+   "title_en": "GORENJE K15DWW electric kettle, 1.5 L",
+   "price": 5499,
+   "stock": 5,
+   "delivery_days": 2,
+   "tags": [
+    "ჩაიდანი",
+    "ელექტრო ჩაიდანი",
+    "ჩაიდნი",
+    "kettle",
+    "chaidani",
+    "gorenje"
+   ],
+   "attributes": {
+    "capacity_l": "1.5",
+    "color": "თეთრი",
+    "brand": "Gorenje"
+   },
+   "description": "კომპაქტური, მსუბუქი.",
+   "reviews": [],
+   "source_url": "https://ee.ge/chaidani-c215t",
+   "image": "real/EE-8716.jpg"
+  },
+  {
+   "sku": "EE-21473",
+   "merchant_id": "m_elit",
+   "category": "kettle",
+   "title_ka": "ელექტრო ჩაიდანი ETA SOFIE",
+   "title_en": "ETA SOFIE electric kettle",
+   "price": 5999,
+   "stock": 7,
+   "delivery_days": 1,
+   "tags": [
+    "ჩაიდანი",
+    "ელექტრო ჩაიდანი",
+    "ჩაიდნი",
+    "kettle",
+    "chaidani",
+    "eta"
+   ],
+   "attributes": {
+    "color": "თეთრი",
+    "brand": "ETA"
+   },
+   "description": "ლამაზი დიზაინი, ფარული გამაცხელებელი.",
+   "reviews": [],
+   "source_url": "https://ee.ge/chaidani-c215t",
+   "image": "real/EE-21473.jpg"
+  },
+  {
+   "sku": "EE-4430",
+   "merchant_id": "m_elit",
+   "category": "kettle",
+   "title_ka": "ელექტრო ჩაიდანი BRAUN WK1100WH, 1.7 ლ",
+   "title_en": "BRAUN WK1100WH electric kettle, 1.7 L",
+   "price": 9099,
+   "stock": 4,
+   "delivery_days": 2,
+   "tags": [
+    "ჩაიდანი",
+    "ელექტრო ჩაიდანი",
+    "ჩაიდნი",
+    "kettle",
+    "chaidani",
+    "braun"
+   ],
+   "attributes": {
+    "capacity_l": "1.7",
+    "color": "თეთრი",
+    "brand": "Braun"
+   },
+   "description": "სწრაფი ადუღება, ფილტრი ნადების წინააღმდეგ.",
+   "reviews": [],
+   "source_url": "https://ee.ge/chaidani-c215t",
+   "image": "real/EE-4430.jpg"
+  },
+  {
+   "sku": "EE-3336",
+   "merchant_id": "m_elit",
+   "category": "appliance",
+   "title_ka": "მიკროტალღური ღუმელი GORENJE MO17E1BH, 17 ლ",
+   "title_en": "GORENJE MO17E1BH microwave, 17 L",
+   "price": 17999,
+   "stock": 3,
+   "delivery_days": 2,
+   "tags": [
+    "მიკროტალღური",
+    "ღუმელი",
+    "მიკროტალღოვანი",
+    "microwave"
+   ],
+   "attributes": {
+    "volume_l": "17",
+    "brand": "Gorenje"
+   },
+   "description": "მექანიკური მართვა, 5 სიმძლავრე.",
+   "reviews": [],
+   "source_url": "https://ee.ge/mikrotalghuri-c224t",
+   "image": "real/EE-3336.png"
+  },
+  {
+   "sku": "GPC-286",
+   "merchant_id": "m_gpc",
+   "category": "medicine",
+   "title_ka": "პარაცეტამოლი 500 მგ, ტაბლეტი #20",
+   "title_en": "Paracetamol 500 mg, 20 tablets",
+   "price": 516,
+   "stock": 50,
+   "delivery_days": 1,
+   "tags": [
+    "პარაცეტამოლი",
+    "წამალი",
+    "ტკივილი",
+    "სიცხე",
+    "paracetamol"
+   ],
+   "attributes": {
+    "strength": "500 მგ",
+    "pack": "20 ტაბლეტი",
+    "origin": "ბულგარეთი"
+   },
+   "description": "ურეცეპტო. მიიღეთ ინსტრუქციის მიხედვით.",
+   "reviews": [],
+   "source_url": "https://gpc.ge/ka/search?keyword=პარაცეტამოლი",
+   "image": "real/GPC-286.png"
+  },
+  {
+   "sku": "GPC-3122",
+   "merchant_id": "m_gpc",
+   "category": "medicine",
+   "title_ka": "პარაცეტამოლი ნორმონი 500 მგ, ტაბლეტი #20",
+   "title_en": "Paracetamol Normon 500 mg, 20 tablets",
+   "price": 490,
+   "stock": 30,
+   "delivery_days": 1,
+   "tags": [
+    "პარაცეტამოლი",
+    "წამალი",
+    "ნორმონი",
+    "paracetamol"
+   ],
+   "attributes": {
+    "strength": "500 მგ",
+    "pack": "20 ტაბლეტი",
+    "origin": "ესპანეთი"
+   },
+   "description": "ურეცეპტო.",
+   "reviews": [],
+   "source_url": "https://gpc.ge/ka/search?keyword=პარაცეტამოლი",
+   "image": "real/GPC-3122.png"
+  },
+  {
+   "sku": "GPC-52448",
+   "merchant_id": "m_gpc",
+   "category": "medicine",
+   "title_ka": "ბენე ვიტამინი D3, წვეთები 2000 სე, 10 მლ",
+   "title_en": "Bene Vitamin D3 drops 2000 IU, 10 ml",
+   "price": 1675,
+   "stock": 25,
+   "delivery_days": 1,
+   "tags": [
+    "ვიტამინი",
+    "ვიტამინი დ",
+    "d3",
+    "vitamin"
+   ],
+   "attributes": {
+    "strength": "2000 სე",
+    "pack": "10 მლ"
+   },
+   "description": "საკვები დანამატი.",
+   "reviews": [],
+   "source_url": "https://gpc.ge/ka/search?keyword=ვიტამინი",
+   "image": "real/GPC-52448.png"
+  },
+  {
+   "sku": "GPC-7143",
+   "merchant_id": "m_gpc",
+   "category": "medicine",
+   "title_ka": "იბუპროფენი დენკი 400 მგ, ტაბლეტი #20",
+   "title_en": "Ibuprofen Denk 400 mg, 20 tablets",
+   "price": 719,
+   "stock": 40,
+   "delivery_days": 1,
+   "tags": [
+    "იბუპროფენი",
+    "წამალი",
+    "ტკივილი",
+    "ibuprofen"
+   ],
+   "attributes": {
+    "strength": "400 მგ",
+    "pack": "20 ტაბლეტი"
+   },
+   "description": "ურეცეპტო.",
+   "reviews": [],
+   "source_url": "https://gpc.ge/ka/search?keyword=იბუპროფენი",
+   "image": "real/GPC-7143.jpg"
+  },
+  {
+   "sku": "GPC-29692",
+   "merchant_id": "m_gpc",
+   "category": "medicine",
+   "title_ka": "ამოქსიცილინი 500 მგ, კაფსულა #10 (რეცეპტით)",
+   "title_en": "Amoxicillin 500 mg, 10 capsules (prescription)",
+   "price": 330,
+   "stock": 20,
+   "delivery_days": 1,
+   "tags": [
+    "ამოქსიცილინი",
+    "ანტიბიოტიკი",
+    "წამალი",
+    "amoxicillin"
+   ],
+   "attributes": {
+    "strength": "500 მგ",
+    "pack": "10 კაფსულა"
+   },
+   "description": "გაიცემა რეცეპტით.",
+   "reviews": [],
+   "source_url": "https://gpc.ge/ka/search?keyword=ამოქსიცილინი",
+   "image": "real/GPC-29692.png"
+  },
+  {
+   "sku": "GPC-25272",
+   "merchant_id": "m_gpc",
+   "category": "grocery",
+   "title_ka": "გვირილის ჩაი, პაკეტი #20",
+   "title_en": "Chamomile tea, 20 bags",
+   "price": 525,
+   "stock": 40,
+   "delivery_days": 1,
+   "tags": [
+    "ჩაი",
+    "გვირილა",
+    "გვირილის ჩაი",
+    "tea",
+    "chai"
+   ],
+   "attributes": {
+    "pack": "20 პაკეტი",
+    "origin": "საქართველო"
+   },
+   "description": "მცენარეული ჩაი.",
+   "reviews": [],
+   "source_url": "https://gpc.ge/ka/search?keyword=გვირილა",
+   "image": "real/GPC-25272.png"
+  },
+  {
+   "sku": "GPC-8281",
+   "merchant_id": "m_gpc",
+   "category": "health_device",
+   "title_ka": "წნევის აპარატი Omron M2",
+   "title_en": "Omron M2 blood pressure monitor",
+   "price": 16000,
+   "stock": 6,
+   "delivery_days": 1,
+   "tags": [
+    "წნევის აპარატი",
+    "წნევის საზომი",
+    "ტონომეტრი",
+    "omron",
+    "tonometri"
+   ],
+   "attributes": {
+    "brand": "Omron",
+    "type": "მხრის"
+   },
+   "description": "ავტომატური, მხრის მანჟეტით.",
+   "reviews": [],
+   "source_url": "https://gpc.ge/ka/search?keyword=ომრონი",
+   "image": "real/GPC-8281.png"
+  },
+  {
+   "sku": "GPC-17788",
+   "merchant_id": "m_gpc",
+   "category": "health_device",
+   "title_ka": "ციფრული თერმომეტრი Rossmax TG380",
+   "title_en": "Rossmax TG380 digital thermometer",
+   "price": 2900,
+   "stock": 10,
+   "delivery_days": 1,
+   "tags": [
+    "თერმომეტრი",
+    "სიცხის საზომი",
+    "thermometer"
+   ],
+   "attributes": {
+    "brand": "Rossmax"
+   },
+   "description": "სწრაფი გაზომვა.",
+   "reviews": [],
+   "source_url": "https://gpc.ge/ka/search?keyword=თერმომეტრი",
+   "image": "real/GPC-17788.png"
+  },
+  {
+   "sku": "GPC-34645",
+   "merchant_id": "m_gpc",
+   "category": "kids",
+   "title_ka": "ჯონსონი საბავშვო საპონი, ლავანდა, 90 გ",
+   "title_en": "Johnson's baby soap, lavender, 90 g",
+   "price": 545,
+   "stock": 15,
+   "delivery_days": 1,
+   "tags": [
+    "საბავშვო",
+    "საპონი",
+    "ბავშვის საპონი",
+    "soap"
+   ],
+   "attributes": {
+    "brand": "Johnson's"
+   },
+   "description": "ნაზი საპონი ბავშვებისთვის.",
+   "reviews": [],
+   "source_url": "https://gpc.ge/ka/search?keyword=საბავშვო",
+   "image": "real/GPC-34645.png"
+  },
+  {
+   "sku": "GPC-8267",
+   "merchant_id": "m_gpc",
+   "category": "grocery",
+   "title_ka": "წყალი ბაკურიანი, საბავშვო, 1.5 ლ",
+   "title_en": "Bakuriani baby water, 1.5 L",
+   "price": 185,
+   "stock": 30,
+   "delivery_days": 1,
+   "tags": [
+    "წყალი",
+    "საბავშვო წყალი",
+    "water"
+   ],
+   "attributes": {
+    "pack": "1.5 ლ",
+    "origin": "საქართველო"
+   },
+   "description": "ჩვილებისთვის, 0 თვიდან.",
+   "reviews": [],
+   "source_url": "https://gpc.ge/ka/search?keyword=საბავშვო",
+   "image": "real/GPC-8267.png"
+  }
+ ]
 }

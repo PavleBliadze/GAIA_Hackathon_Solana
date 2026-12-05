@@ -40,7 +40,7 @@ signs its own quotes and refund authorizations with its own key.
 
 ### ProductView (what the agent/LLM may see — typed fields only)
 ```json
-{"sku":"TS-KET-17S","merchant_id":"m_tsitsinatela","merchant_name_ka":"ციცინათელა სახლი","category":"kettle",
+{"sku":"EE-21473","merchant_id":"m_elit","merchant_name_ka":"Elit Electronics","category":"kettle",
  "title_ka":"...","title_en":"...","price":5400,"delivery_fee":500,"delivered_total":5900,"delivery_days":1,
  "stock":6,"in_stock":true,"attributes":{...},"image_url":"/media/kettle-steel.svg","med_group":null}
 ```
@@ -72,15 +72,15 @@ same key + different body → 409 `idempotency_conflict`)
 
 CheckoutSession:
 ```json
-{"id":"cs_…","status":"ready_for_payment|completed|canceled|expired","merchant_id":"m_alvani","revision":1,
+{"id":"cs_…","status":"ready_for_payment|completed|canceled|expired","merchant_id":"m_elit","revision":1,
  "quote": {"payload": QuotePayload, "kid":"k_…","sig":"…"}, "revision_hash":"<object_hash(QuotePayload)>",
  "order_id": null}
 ```
 QuotePayload (signed by the storefront's key):
 ```json
-{"type":"quote","checkout_id":"cs_…","revision":1,"merchant_id":"m_alvani","flitt_merchant_id":1549901,
+{"type":"quote","checkout_id":"cs_…","revision":1,"merchant_id":"m_elit","flitt_merchant_id":1549901,
  "buyer_ref":"t_nino","address_version":"addr_nino_v1",
- "lines":[{"sku":"AL-KET-15W","title_ka":"…","quantity":1,"unit_price":4500,"line_total":4500}],
+ "lines":[{"sku":"EE-828","title_ka":"…","quantity":1,"unit_price":4500,"line_total":4500}],
  "subtotal":4500,"delivery_fee":400,"total":4900,"currency":"GEL","delivery_date":"2026-12-07",
  "issued_at":1764950000,"expires_at":1764950900}
 ```
@@ -136,7 +136,7 @@ flitt_merchant_id != 1549901)
 payment_grant payload:
 ```json
 {"type":"payment_grant","aud":"payments","operation_id":"op_…","mode":"saved_card|hosted_checkout",
- "tenant_id":"t_nino","payer_id":"giorgi","checkout_id":"cs_…","revision_hash":"…","merchant_id":"m_alvani",
+ "tenant_id":"t_nino","payer_id":"giorgi","checkout_id":"cs_…","revision_hash":"…","merchant_id":"m_elit",
  "flitt_merchant_id":1549901,"amount":4900,"currency":"GEL","description":"Ojakhi sandbox order",
  "expires_at":1764950900,"nonce":"…"}
 ```

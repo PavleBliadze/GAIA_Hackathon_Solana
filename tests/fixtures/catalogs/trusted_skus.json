@@ -1,0 +1,161 @@
+{
+ "_note": "Wall-owned trusted SKU table: category and medicine classification come from HERE, never from merchant text. reference_price is a sanity ceiling input (quotes >25% above are flagged).",
+ "skus": {
+  "TS-KET-17S": {
+   "merchant_id": "m_tsitsinatela",
+   "category": "kettle",
+   "med_group": null,
+   "prohibited": false,
+   "age_min": 0,
+   "reference_price": 5400
+  },
+  "AL-KET-15W": {
+   "merchant_id": "m_alvani",
+   "category": "kettle",
+   "med_group": null,
+   "prohibited": false,
+   "age_min": 0,
+   "reference_price": 4500
+  },
+  "AL-KET-17G": {
+   "merchant_id": "m_alvani",
+   "category": "kettle",
+   "med_group": null,
+   "prohibited": false,
+   "age_min": 0,
+   "reference_price": 6800
+  },
+  "TS-KET-08S": {
+   "merchant_id": "m_tsitsinatela",
+   "category": "kettle",
+   "med_group": null,
+   "prohibited": false,
+   "age_min": 0,
+   "reference_price": 3900
+  },
+  "AL-KET-17B": {
+   "merchant_id": "m_alvani",
+   "category": "kettle",
+   "med_group": null,
+   "prohibited": false,
+   "age_min": 0,
+   "reference_price": 3500
+  },
+  "TS-LED-9W2": {
+   "merchant_id": "m_tsitsinatela",
+   "category": "household",
+   "med_group": null,
+   "prohibited": false,
+   "age_min": 0,
+   "reference_price": 1200
+  },
+  "TS-BLK-150": {
+   "merchant_id": "m_tsitsinatela",
+   "category": "household",
+   "med_group": null,
+   "prohibited": false,
+   "age_min": 0,
+   "reference_price": 7900
+  },
+  "TS-MWV-20L": {
+   "merchant_id": "m_tsitsinatela",
+   "category": "appliance",
+   "med_group": null,
+   "prohibited": false,
+   "age_min": 0,
+   "reference_price": 24900
+  },
+  "AL-TEA-100": {
+   "merchant_id": "m_alvani",
+   "category": "grocery",
+   "med_group": null,
+   "prohibited": false,
+   "age_min": 0,
+   "reference_price": 850
+  },
+  "AL-BAT-AA4": {
+   "merchant_id": "m_alvani",
+   "category": "household",
+   "med_group": null,
+   "prohibited": false,
+   "age_min": 0,
+   "reference_price": 900
+  },
+  "AL-CRY-12": {
+   "merchant_id": "m_alvani",
+   "category": "kids",
+   "med_group": null,
+   "prohibited": false,
+   "age_min": 3,
+   "reference_price": 700
+  },
+  "AL-PZL-100": {
+   "merchant_id": "m_alvani",
+   "category": "kids",
+   "med_group": null,
+   "prohibited": false,
+   "age_min": 6,
+   "reference_price": 1500
+  },
+  "IA-PAR-500": {
+   "merchant_id": "m_ia_pharmacy",
+   "category": "medicine",
+   "med_group": "III",
+   "prohibited": false,
+   "age_min": 18,
+   "reference_price": 450
+  },
+  "IA-VD3-2000": {
+   "merchant_id": "m_ia_pharmacy",
+   "category": "medicine",
+   "med_group": "III",
+   "prohibited": false,
+   "age_min": 18,
+   "reference_price": 1800
+  },
+  "IA-IBU-200": {
+   "merchant_id": "m_ia_pharmacy",
+   "category": "medicine",
+   "med_group": "III",
+   "prohibited": false,
+   "age_min": 18,
+   "reference_price": 750
+  },
+  "IA-CRD-5": {
+   "merchant_id": "m_ia_pharmacy",
+   "category": "medicine",
+   "med_group": "II",
+   "prohibited": false,
+   "age_min": 18,
+   "reference_price": 1600
+  },
+  "IA-BPM-01": {
+   "merchant_id": "m_ia_pharmacy",
+   "category": "health_device",
+   "med_group": null,
+   "prohibited": false,
+   "age_min": 0,
+   "reference_price": 6500
+  }
+ },
+ "registry": {
+  "m_tsitsinatela": {
+   "name_ka": "ციცინათელა სახლი",
+   "name_en": "Tsitsinatela Home",
+   "type": "household",
+   "flitt_merchant_id": 1549901
+  },
+  "m_alvani": {
+   "name_ka": "ალვანი მარკეტი",
+   "name_en": "Alvani Market",
+   "type": "household",
+   "flitt_merchant_id": 1549901
+  },
+  "m_ia_pharmacy": {
+   "name_ka": "იას აფთიაქი",
+   "name_en": "Ia Pharmacy",
+   "type": "pharmacy",
+   "flitt_merchant_id": 1549901
+  }
+ }
+}

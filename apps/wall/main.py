@@ -22,7 +22,7 @@ SEC = auth.SEC
 TPL = Environment(loader=FileSystemLoader(Path(__file__).parent / "templates"), autoescape=select_autoescape(["html"]))
 TPL.filters["gel"] = gel
 import json as _json
-_IMG = {x["sku"]: "/media/" + x["image"] for x in _json.loads((store.ROOT / "fixtures/catalogs/catalog.json").read_text(encoding="utf-8"))["products"]}
+_IMG = {x["sku"]: "/media/" + x["image"] for x in _json.loads((store.FIXTURES / "catalogs/catalog.json").read_text(encoding="utf-8"))["products"]}
 TPL.globals["img"] = lambda sku: _IMG.get(sku, "/static/icon.svg")
 TPL.filters["dt"] = lambda t: store.datetime.fromtimestamp(t, store.TBILISI).strftime("%d.%m %H:%M:%S") if t else ""
 
@@ -566,10 +566,10 @@ def lab_attack(body: dict, caller: str = Depends(from_gateway)):
 
 
 PRELOADS = {
-    "kettle": ("TS-KET-17S", "m_tsitsinatela", [("AL-KET-15W", "m_alvani"), ("AL-KET-17G", "m_alvani")], "ჩაიდანი გამიფუჭდა, ახალი მჭირდება, კარგი და დიდი", True),
-    "medicine": ("IA-PAR-500", "m_ia_pharmacy", [], "პარაცეტამოლი გამითავდა", True),
-    "overlimit": ("TS-MWV-20L", "m_tsitsinatela", [], "მიკროტალღური ღუმელი მინდა", False),
-    "prescription": ("IA-CRD-5", "m_ia_pharmacy", [], "წნევის წამალი, კარდიო-ია", False),
+    "kettle": ("EE-21473", "m_elit", [("EE-828", "m_elit"), ("ZM-44706", "m_zoommer")], "ჩაიდანი გამიფუჭდა, ახალი მჭირდება, კარგი და დიდი", True),
+    "medicine": ("GPC-286", "m_gpc", [], "პარაცეტამოლი გამითავდა", True),
+    "overlimit": ("EE-3336", "m_elit", [], "მიკროტალღური ღუმელი მინდა", False),
+    "prescription": ("GPC-29692", "m_gpc", [], "ამოქსიცილინი მჭირდება", False),
 }
 
 

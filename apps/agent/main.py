@@ -106,7 +106,7 @@ async def stt(request: Request, s: dict = Depends(shopper)):
         raise HTTPException(413, detail={"code": "too_long", "message": "recording too long"})
     import asyncio
 
-    return await asyncio.to_thread(speech.transcribe, data)
+    return await asyncio.to_thread(speech.transcribe, data, request.headers.get("content-type", "audio/webm"))
 
 
 class TtsIn(BaseModel):

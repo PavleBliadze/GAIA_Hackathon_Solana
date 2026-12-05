@@ -48,7 +48,7 @@ def main():
     skus = [i["sku"] for i in opts[0]["items"]] if opts else []
     print("   options:", [(i["sku"], i["total_gel"]) for i in opts[0]["items"]] if opts else None)
 
-    target = "TS-KET-17S" if "TS-KET-17S" in skus else skus[-1]
+    target = "EE-21473" if "EE-21473" in skus else skus[-1]
     alts = [s for s in skus if s != target][:2]
     r = nino.post("/shop/api/choose", json={"sku": target, "alternatives": alts, "words": "ჩაიდანი მჭირდება"}, headers=h).json()
     pid = r["proposal"]["proposal_id"]
@@ -90,7 +90,7 @@ def main():
     r = nino.post("/shop/api/chat", json={"text": "პარაცეტამოლი"}, headers=h).json()
     o = [e for e in r["events"] if e["type"] == "options"]
     if o:
-        r = nino.post("/shop/api/choose", json={"sku": "IA-PAR-500", "alternatives": []}, headers=h).json()
+        r = nino.post("/shop/api/choose", json={"sku": "GPC-286", "alternatives": []}, headers=h).json()
         p2 = r["proposal"]["proposal_id"]
         st = nino.get("/w/shopper/state").json()
         v = next(p for p in st["proposals"] if p["proposal_id"] == p2)
@@ -98,8 +98,8 @@ def main():
         ok("standing medicine without saved card → ASK with reason", r["decision"] == "ASK", r.get("reasons_en"))
     r = nino.post("/shop/api/chat", json={"text": "მიკროტალღური"}, headers=h).json()
     if [e for e in r["events"] if e["type"] == "options"]:
-        r = nino.post("/shop/api/choose", json={"sku": "TS-MWV-20L"}, headers=h).json()
-        ok("microwave 249 ₾ → DENIED", r["proposal"]["status"] == "DENIED", r["proposal"].get("reasons_ka"))
+        r = nino.post("/shop/api/choose", json={"sku": "EE-3336"}, headers=h).json()
+        ok("microwave 185 ₾ → DENIED", r["proposal"]["status"] == "DENIED", r["proposal"].get("reasons_ka"))
 
     for kind in ("recipient_swap", "address_swap", "over_limit_direct", "prescription", "fake_approval", "cross_tenant", "double_execution"):
         res = httpx.post(BASE + "/lab/act", data={"act": "attack", "kind": kind})

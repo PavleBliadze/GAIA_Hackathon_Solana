@@ -31,7 +31,8 @@ CALLERS = {
     "agent": ["gateway"],
     "gateway": [],
 }
-STOREFRONTS = ["m_tsitsinatela", "m_alvani", "m_ia_pharmacy"]
+# demo shops (real Georgian shop names, sandbox payee) + the fictional shops kept for the test suite
+STOREFRONTS = ["m_zoommer", "m_elit", "m_gpc", "m_tsitsinatela", "m_alvani", "m_ia_pharmacy"]
 ACCOUNTS = ["nino", "giorgi", "lab", "luka", "tamar", "levan", "ana"]
 
 
@@ -40,10 +41,29 @@ def write(p: Path, content: str) -> None:
     p.write_text(content, encoding="utf-8")
 
 
+def add_missing_storefronts(sec: Path) -> None:
+    """Existing secrets: only add signing keys for shops that have none yet (keeps everything else)."""
+    mk = json.loads((sec / "merchant" / "signing_keys.json").read_text(encoding="utf-8"))
+    public = json.loads((sec / "public" / "keys.json").read_text(encoding="utf-8"))
+    missing = [m for m in STOREFRONTS if m not in mk]
+    if not missing:
+        print("secrets/ already exists and covers every shop (use --force to regenerate). Nothing changed.")
+        return
+    for m in missing:
+        priv, pub = generate_keypair()
+        kid = key_id_for(pub)
+        mk[m] = {"kid": kid, "private": priv}
+        public["merchant"][kid] = pub
+    write(sec / "merchant" / "signing_keys.json", json.dumps(mk, indent=2))
+    write(sec / "public" / "merchant_kids.json", json.dumps({m: v["kid"] for m, v in mk.items()}, indent=2))
+    write(sec / "public" / "keys.json", json.dumps(public, indent=2))
+    print("Added signing keys for", ", ".join(missing))
+
+
 def main() -> None:
     sec = ROOT / "secrets"
     if (sec / "public" / "keys.json").exists() and "--force" not in sys.argv:
-        print("secrets/ already exists (use --force to regenerate). Nothing changed.")
+        add_missing_storefronts(sec)
         return
     tokens = {s: new_token() for s in SERVICES}
     for s in SERVICES:
