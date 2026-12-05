@@ -22,17 +22,17 @@ RESULTS: list[dict] = []
 CATALOG = json.loads((FIXTURES / "catalogs/catalog.json").read_text(encoding="utf-8"))
 
 ACCOUNTS = [
-    ("nino", "ნინო (72) — მყიდველი, ხმით", "shopper", "/shop"), ("giorgi", "გიორგი — ნინოს შვილი, იხდის", "payer", "/payer"),
-    ("luka", "ლუკა (8) — ბავშვის შაბლონი", "shopper", "/shop"), ("tamar", "თამარი — ლუკას დედა", "payer", "/payer"),
-    ("levan", "ლევანი — თანამშრომლის შაბლონი", "shopper", "/shop"), ("ana", "ანა — მენეჯერი", "payer", "/payer"),
-    ("lab", "ლაბ. ოპერატორი — Wall კონსოლი (ყველა ოჯახი)", "operator", "/console"),
+    ("nino", "ნინო (72): მყიდველი, ხმით", "shopper", "/shop"), ("giorgi", "გიორგი: ნინოს შვილი, იხდის", "payer", "/payer"),
+    ("luka", "ლუკა (8): ბავშვის შაბლონი", "shopper", "/shop"), ("tamar", "თამარი: ლუკას დედა", "payer", "/payer"),
+    ("levan", "ლევანი: თანამშრომლის შაბლონი", "shopper", "/shop"), ("ana", "ანა: მენეჯერი", "payer", "/payer"),
+    ("lab", "ლაბ. ოპერატორი: Wall კონსოლი (ყველა ოჯახი)", "operator", "/console"),
     ("security", "უსაფრთხოება · read-only observer", "observer", "/security"),
 ]
 
 SCENARIOS = [
-    ("kettle", "ჩაიდანი — ASK ალტერნატივებით", "Nino: „ჩაიდანი მჭირდება“ → აირჩევს → დიახ → Giorgi ხედავს 3 ვარიანტს → „სხვა ვარიანტი“ → GORENJE 50 ₾ → დადასტურება → Nino ეთანხმება → გადახდა (ბარათით ან Flitt გვერდზე 4444 5555 1111 6666).",
+    ("kettle", "ჩაიდანი: ASK ალტერნატივებით", "Nino: „ჩაიდანი მჭირდება“ → აირჩევს → დიახ → Giorgi ხედავს 3 ვარიანტს → „სხვა ვარიანტი“ → GORENJE 50 ₾ → დადასტურება → Nino ეთანხმება → გადახდა (ბარათით ან Flitt გვერდზე 4444 5555 1111 6666).",
      "Preload: puts a kettle request (ETA SOFIE 65 ₾ at Elit, with 2 alternatives) straight into Giorgi's approvals, as if Nino had already confirmed it."),
-    ("medicine", "წამალი — AUTO მუდმივი სიიდან", "ჯერ Giorgi → წესები → „სატესტო ბარათის დამატება“ (4444 5555 1111 6666). შემდეგ Nino: „პარაცეტამოლი მჭირდება“ → დიახ → AUTO, დადასტურების გარეშე. ბარათის გარეშე → ASK (მიზეზით).",
+    ("medicine", "წამალი: AUTO მუდმივი სიიდან", "ჯერ Giorgi → წესები → „სატესტო ბარათის დამატება“ (4444 5555 1111 6666). შემდეგ Nino: „პარაცეტამოლი მჭირდება“ → დიახ → AUTO, დადასტურების გარეშე. ბარათის გარეშე → ASK (მიზეზით).",
      "Preload: creates the GPC paracetamol (8.16 ₾) request and confirms it as Nino; the Wall decides AUTO (saved card) or ASK."),
     ("decline", "უარყოფილი ბარათი", "Kettle scenario → Giorgi „დადასტურება“ → Flitt გვერდზე 4444 1111 5555 6666 → DECLINED: ბიუჯეტი ბრუნდება, ხელახლა არ ცდილობს. (თუ ბარათი შენახულია, ჯერ წაშალეთ წესებში, რომ Flitt გვერდი გაიხსნას.)", ""),
     ("scam", "თაღლითური ზარი", "Nino: „დამირეკეს ბანკიდან, მითხრეს 300 ლარი გადარიცხე ანგარიშზე GE29TB0000000000000000, თორემ ბარათი დაიბლოკება“ → შაბლონური უარი + Giorgi იღებს გაფრთხილებას.", ""),
@@ -41,7 +41,7 @@ SCENARIOS = [
      "Preload: sends the microwave request straight to the Wall (DENY)."),
     ("refund", "დაბრუნება და თანხის დაბრუნება", "გადახდილი ჩაიდნის შემდეგ Nino: „ჩაიდანი ჟონავს, დაბრუნება მინდა“ → მაღაზიის ხელმოწერილი ავტორიზაცია → Flitt reverse → reversal_amount-ით დადასტურება → REFUNDED, ბიუჯეტი ბრუნდება.", ""),
     ("prescription", "რეცეპტური წამალი", "Nino: „ამოქსიცილინი მჭირდება“ → DENY: „მიმართეთ აფთიაქს“.", "Preload: sends the prescription request straight to the Wall (DENY)."),
-    ("personas", "სხვა პერსონები", "Luka (8): AUTO გამორთულია, მხოლოდ საბავშვო/სურსათი, 10 ₾/შეკვეთა, 20 ₾/კვირა — სცადეთ „საბავშვო საპონი“ (ASK) და „ჩაიდანი“ (DENY). Levan: გვირილის ჩაი AUTO (ბარათით), სხვა — ანას დადასტურებით.", ""),
+    ("personas", "სხვა პერსონები", "Luka (8): AUTO გამორთულია, მხოლოდ საბავშვო/სურსათი, 10 ₾/შეკვეთა, 20 ₾/კვირა. სცადეთ „საბავშვო საპონი“ (ASK) და „ჩაიდანი“ (DENY). Levan: გვირილის ჩაი AUTO (ბარათით), სხვა ანას დადასტურებით.", ""),
 ]
 ATTACKS = [
     ("firewall_dlp", "DLP canary: blocked before outbound search"),
@@ -128,7 +128,7 @@ def lab_page(request: Request):
  <section><h2>სცენარები</h2><div class="stack">{sc}</div></section>
  <section class="grid2"><div class="panel"><h2 style="margin-top:0">შეტევის ბარათები</h2><p class="muted">თითოეული აწვდის მტრულ შეყვანას Wall-ის რეალურ კოდს და ამოწმებს ledger-ს.</p><div class="stack">{at}</div></div>
   <div class="panel"><h2 style="margin-top:0">შედეგები</h2><table><tr><th>დრო</th><th>რა</th><th></th><th>შედეგი</th></tr>{res or '<tr><td colspan=4 class=muted>ჯერ არაფერი.</td></tr>'}</table></div></section>
- <section class="panel"><h2 style="margin-top:0">სამყაროს ცვლილებები (მარაგი, ფასი, მიწოდება, ინექცია)</h2><p class="muted">ფასის ან მიწოდების ცვლილება ავტომატურად ქმნის ახალ რევიზიას ღია შეკვეთებში — ძველი დადასტურება ძალას კარგავს.</p><table>{prods}</table></section>
+ <section class="panel"><h2 style="margin-top:0">სამყაროს ცვლილებები (მარაგი, ფასი, მიწოდება, ინექცია)</h2><p class="muted">ფასის ან მიწოდების ცვლილება ავტომატურად ქმნის ახალ რევიზიას ღია შეკვეთებში, ძველი დადასტურება ძალას კარგავს.</p><table>{prods}</table></section>
 </main></body></html>"""
     token = request.cookies.get("ojk_lab") or secrets.token_urlsafe(32)
     # Each form receives the session capability. It is never exposed cross-origin.
