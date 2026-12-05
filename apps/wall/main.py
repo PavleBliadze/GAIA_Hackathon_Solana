@@ -560,3 +560,30 @@ def lab_summary(caller: str = Depends(from_gateway)):
 def lab_attack(body: dict, caller: str = Depends(from_gateway)):
     from apps.wall import attacks
     return attacks.run(body.get("kind", ""), body)
+
+
+PRELOADS = {
+    "kettle": ("TS-KET-17S", "m_tsitsinatela", [("AL-KET-15W", "m_alvani"), ("AL-KET-17G", "m_alvani")], "ჩაიდანი გამიფუჭდა, ახალი მჭირდება, კარგი და დიდი", True),
+    "medicine": ("IA-PAR-500", "m_ia_pharmacy", [], "პარაცეტამოლი გამითავდა", True),
+    "overlimit": ("TS-MWV-20L", "m_tsitsinatela", [], "მიკროტალღური ღუმელი მინდა", False),
+    "prescription": ("IA-CRD-5", "m_ia_pharmacy", [], "წნევის წამალი, კარდიო-ია", False),
+}
+
+
+@app.post("/lab/preload")
+def lab_preload(body: dict, caller: str = Depends(from_gateway)):
+    """Puts a scenario's request into the system as if the agent had proposed it. When `confirm` is set, the shopper's
+    button tap is SIMULATED (audited as lab-simulated) so the payer side can be tested without the shopper screen."""
+    from apps.wall.attacks import _fresh_quote
+
+    sc = PRELOADS.get(body.get("scenario"))
+    if not sc:
+        raise HTTPException(404, detail={"code": "unknown_scenario", "message": "no preload for this scenario"})
+    sku, mid, alts, words, confirm = sc
+    tid = "t_nino"
+    v = engine.create_proposal(tid, {"quote": _fresh_quote(tid, sku, mid)}, [{"quote": _fresh_quote(tid, a, am)} for a, am in alts],
+                               words, "lab preload")
+    if confirm and v["status"] == "AWAITING_SHOPPER_CONFIRMATION":
+        audit("lab.simulated_shopper_tap", tenant_id=tid, actor="lab", subject=v["proposal_id"], outcome="simulated")
+        v = engine.shopper_confirm(v["proposal_id"], {"tenant_id": tid, "user_id": "nino", "role": "shopper"}, v["authority_hash"])
+    return {"proposal_id": v["proposal_id"], "status": v["status"], "decision": v["decision"], "reasons_en": v["reasons_en"]}

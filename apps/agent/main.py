@@ -1,0 +1,138 @@
+"""Agent service: shopper UI (Georgian voice + text), LLM loop, MCP client, speech."""
+from __future__ import annotations
+
+import hmac
+import time
+from pathlib import Path
+
+from fastapi import Depends, FastAPI, HTTPException, Request
+from fastapi.responses import HTMLResponse, JSONResponse, RedirectResponse, Response
+from pydantic import BaseModel, ConfigDict, Field
+
+from apps.agent import llm, speech
+from apps.agent.tools import SEC, Ctx, ToolError, t_propose_purchase, wall
+from packages.contracts.config import env
+from packages.contracts.svc import service_guard
+
+app = FastAPI(title="Ojakhi agent")
+HERE = Path(__file__).parent
+_sessions: dict[str, tuple[float, dict]] = {}
+
+
+def shopper(request: Request) -> dict:
+    cookie = request.cookies.get("ojk_shopper")
+    if not cookie:
+        raise HTTPException(401, detail={"code": "login_required", "message": "shopper login required"})
+    hit = _sessions.get(cookie)
+    if hit and hit[0] > time.time():
+        s = hit[1]
+    else:
+        r = wall.post("/internal/sessions/introspect", json={"cookie": cookie})
+        s = r.json() if r.status_code == 200 else {"active": False}
+        if not s.get("active") or s.get("role") != "shopper":
+            raise HTTPException(401, detail={"code": "login_required", "message": "shopper login required"})
+        _sessions[cookie] = (time.time() + 30, s)
+    s = dict(s, cookie=cookie)
+    if request.method == "POST":
+        tok = request.headers.get("X-CSRF", "")
+        if not hmac.compare_digest(tok, s["csrf"]):
+            raise HTTPException(403, detail={"code": "csrf", "message": "missing or invalid CSRF token"})
+    return s
+
+
+@app.get("/health")
+def health():
+    return {"ok": True, "service": "agent", "llm": bool(env("OPENAI_API_KEY")), "model": llm.model_name(), "voice": speech.available()}
+
+
+@app.get("/shop", response_class=HTMLResponse)
+def shop_page(request: Request):
+    if not request.cookies.get("ojk_shopper"):
+        return RedirectResponse("/login?role=shopper&next=/shop", status_code=303)
+    return HTMLResponse((HERE / "shop.html").read_text(encoding="utf-8"))
+
+
+class ChatIn(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    text: str = Field(min_length=1, max_length=1000)
+
+
+@app.post("/shop/api/chat")
+async def chat(body: ChatIn, s: dict = Depends(shopper)):
+    ctx = Ctx(s["cookie"])
+    try:
+        return await llm.chat(s["user_id"], ctx, body.text)
+    except ToolError as e:
+        return JSONResponse({"reply": "ბოდიში, სისტემა ახლა ვერ პასუხობს. სცადეთ ცოტა ხანში.", "events": [], "error": str(e)[:200]})
+    except Exception as e:  # noqa: BLE001
+        return JSONResponse({"reply": "ბოდიში, რაღაც შეფერხდა. სცადეთ თავიდან.", "events": [], "error": f"{type(e).__name__}: {str(e)[:200]}"})
+
+
+class ChooseIn(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    sku: str
+    quantity: int = Field(default=1, ge=1, le=10)
+    alternatives: list[str] = Field(default_factory=list, max_length=2)
+    words: str = Field(default="", max_length=500)
+
+
+@app.post("/shop/api/choose")
+async def choose(body: ChooseIn, s: dict = Depends(shopper)):
+    """The shopper TAPPED an option card: a clear choice, so propose it directly (no LLM round-trip)."""
+    ctx = Ctx(s["cookie"])
+    try:
+        res = await t_propose_purchase(ctx, body.sku, body.quantity, body.alternatives, body.words, "shopper tapped this option")
+    except ToolError as e:
+        return JSONResponse({"reply": "ეს ვარიანტი ახლა ხელმისაწვდომი აღარ არის. სცადეთ სხვა.", "events": [], "error": str(e)[:200]})
+    hist = llm.HISTORY.setdefault(s["user_id"], [])
+    hist.append({"role": "user", "content": f"[ეკრანზე შევეხე და ავირჩიე: {body.sku}]"})
+    hist.append({"role": "assistant", "content": f"[propose_purchase → {res['proposal_id']}, status {res['status']}]"})
+    if res["status"] == "DENIED":
+        reply = "ამ შეკვეთის გაკეთება ვერ ხერხდება: " + "; ".join(res.get("reasons_ka") or [])
+    else:
+        reply = "შეამოწმეთ ბარათი ეკრანზე. თუ სწორია, დააჭირეთ „დიახ“."
+    return {"reply": reply, "events": ctx.events, "proposal": res}
+
+
+@app.post("/shop/api/stt")
+async def stt(request: Request, s: dict = Depends(shopper)):
+    data = await request.body()
+    if len(data) > 3_000_000:
+        raise HTTPException(413, detail={"code": "too_long", "message": "recording too long"})
+    import asyncio
+
+    return await asyncio.to_thread(speech.transcribe, data)
+
+
+class TtsIn(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    text: str = Field(min_length=1, max_length=600)
+
+
+@app.post("/shop/api/tts")
+async def tts(body: TtsIn, s: dict = Depends(shopper)):
+    import asyncio
+
+    audio = await asyncio.to_thread(speech.synthesize, body.text)
+    if not audio:
+        return Response(status_code=204)
+    return Response(audio, media_type="audio/mpeg")
+
+
+@app.post("/shop/api/forget")
+def forget(s: dict = Depends(shopper)):
+    llm.HISTORY.pop(s["user_id"], None)
+    return {"ok": True}
+
+
+@app.get("/shop/api/info")
+def info(s: dict = Depends(shopper)):
+    return {"llm": bool(env("OPENAI_API_KEY")), "voice": speech.available() and bool(s.get("voice")), "name_ka": s.get("name_ka"),
+            "persona": s.get("persona"), "csrf": s["csrf"]}
+
+
+@app.post("/lab/reset")
+def lab_reset(caller: str = Depends(service_guard(SEC, {"gateway"}))):
+    llm.HISTORY.clear()
+    _sessions.clear()
+    return {"ok": True}
