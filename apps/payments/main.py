@@ -118,9 +118,9 @@ def create_app(*, service: Payments | None = None, secrets=None) -> FastAPI:
             fail("invalid_return", "Supply exactly one operation or enrollment id", 422)
         if op:
             service.refresh_operation(op)
-            return RedirectResponse("/payer", status_code=303)
+            return RedirectResponse("/admin", status_code=303)
         record = service.refresh_enrollment(enr)
-        target = "/payer?enrolled=1" if record["status"] == "ACTIVE" and not record.get("forgotten") else "/payer"
+        target = "/admin?card=1" if record["status"] == "ACTIVE" and not record.get("forgotten") else "/admin"
         return RedirectResponse(target, status_code=303)
 
     @app.post("/pay/callback")

@@ -20,20 +20,17 @@ First time on a new machine: `py -3.12 -m venv .venv`, then `.venv\Scripts\pytho
 - Without the Azure keys, the shopper uses text only and the microphone button is hidden.
 - Everything else works the same in every mode.
 
-## URLs (one origin: http://localhost:8000)
-| | URL | Who |
+## The two apps (one origin: http://localhost:8000)
+| App | URL | What it does |
 |---|---|---|
-| Home | http://localhost:8000 | — |
-| Shopper (tablet) | http://localhost:8000/shop | `nino` (also `luka`, `levan`) |
-| Payer (phone) | http://localhost:8000/payer | `giorgi` (also `tamar`, `ana`) |
-| Wall console | http://localhost:8000/console | `lab` (all families) or any payer (own family) |
-| **Lab / demo control** | http://localhost:8000/lab | localhost only, no login |
-| Merchant MCP (inspection) | http://127.0.0.1:8102/mcp/ | needs service-auth headers; not exposed by the gateway |
+| **Admin** (card owner) | http://localhost:8000/admin | First run: welcome, ID registration (synthetic), trusted shops, categories, limits. Then: purchase requests with approve / decline, other options with images and prices, and the Wall's checks. Sidebar: add or remove categories, change limits, toggle shops, add a test card. |
+| **User** (shopper) | http://localhost:8000/app | Chat and voice (orb screen). Product tiles to order, status updates, accepting a suggestion. Sidebar: previous orders. |
+| Lab (demo control) | http://localhost:8000/lab | localhost only: reset, scenarios, attack cards, world changes |
+| Old screens | /payer, /console | still work, kept for the technical demo |
 
-**Logging in**
-- **Easiest:** on `/lab`, click "შესვლა როგორც …". It opens a one-time login link in a new tab.
-- Shopper, payer and operator sessions use separate cookies, so **one browser can be Nino and Giorgi at the same time**.
-- Passwords are generated into the git-ignored `secrets/accounts.json`.
+- **Every start is a fresh start.** `run_all.py` wipes the databases, so the Admin welcome and registration appear again each run. "Reset all demo data" on `/lab` does the same without restarting.
+- **Signing in:** on the laptop running the system, `/admin` and `/app` sign in automatically (the User app waits until the Admin has finished registration). Through a tunnel, the normal login page is used.
+- **Voice:** Chrome's built-in Georgian speech recognition (`ka-GE`) is used for the live transcript; with Azure keys in `.env` the server-side Azure recognizer is the fallback and replies are spoken.
 
 ## Test accounts (synthetic)
 | Account | Role | Persona and rules |

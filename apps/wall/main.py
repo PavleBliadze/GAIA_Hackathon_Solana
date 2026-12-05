@@ -36,6 +36,8 @@ async def lifespan(app):
 
 
 app = FastAPI(title="Ojakhi Wall", lifespan=lifespan)
+from apps.wall import admin as _admin  # noqa: E402
+app.include_router(_admin.router)
 from_agent = service_guard(SEC, {"agent"})
 from_payments = service_guard(SEC, {"payments"})
 from_gateway = service_guard(SEC, {"gateway"})
@@ -60,7 +62,7 @@ def health():
 
 
 # =================================================================== login / sessions
-HOME = {"shopper": "/shop", "payer": "/payer", "operator": "/console"}
+HOME = {"shopper": "/app", "payer": "/admin", "operator": "/console"}
 
 
 @app.get("/login", response_class=HTMLResponse)
@@ -135,7 +137,8 @@ def shopper_state(request: Request):
     rows = db.all("SELECT * FROM proposals WHERE tenant_id=? ORDER BY created_at DESC LIMIT 12", s["tenant_id"])
     notes = db.all("SELECT id,kind,text_ka,at FROM notifications WHERE user_id=? ORDER BY id DESC LIMIT 5", s["user_id"])
     vs = [engine.view(engine._expire_if_needed(p)) for p in rows]
-    return {"proposals": vs, "notifications": notes, "version": sha256_hex(dumps([(v["proposal_id"], v["status"], v["updated_at"]) for v in vs]).encode())[:12]}
+    ready = bool((store.mandate(s["tenant_id"]) or {}).get("onboarded", True))
+    return {"ready": ready, "proposals": vs, "notifications": notes, "version": sha256_hex(dumps([(v["proposal_id"], v["status"], v["updated_at"]) for v in vs]).encode())[:12]}
 
 
 @app.post("/w/shopper/p/{pid}/confirm")

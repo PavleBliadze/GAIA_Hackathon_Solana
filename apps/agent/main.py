@@ -45,11 +45,16 @@ def health():
     return {"ok": True, "service": "agent", "llm": bool(env("OPENAI_API_KEY")), "model": llm.model_name(), "voice": speech.available()}
 
 
-@app.get("/shop", response_class=HTMLResponse)
-def shop_page(request: Request):
+@app.get("/app", response_class=HTMLResponse)
+def user_app(request: Request):
     if not request.cookies.get("ojk_shopper"):
-        return RedirectResponse("/login?role=shopper&next=/shop", status_code=303)
-    return HTMLResponse((HERE / "shop.html").read_text(encoding="utf-8"))
+        return RedirectResponse("/enter/user", status_code=303)
+    return HTMLResponse((HERE / "user.html").read_text(encoding="utf-8"), headers={"Cache-Control": "no-store"})
+
+
+@app.get("/shop", response_class=HTMLResponse)
+def shop_page():
+    return RedirectResponse("/app", status_code=303)
 
 
 class ChatIn(BaseModel):

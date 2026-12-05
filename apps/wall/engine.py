@@ -238,7 +238,7 @@ def create_proposal(tenant_id: str, primary: dict, alternatives: list[dict], sho
                   "alternatives": len(alt_docs), "risk": risk})
     if out.decision == "DENY":
         notify(m["payer"]["user_id"], tenant_id, "blocked", "Wall-მა შეკვეთა დაბლოკა (დეტალები აპში)",
-               "The Wall blocked a purchase attempt (details in app)", f"/payer/p/{pid}")
+               "The Wall blocked a purchase attempt (details in app)", "/admin")
     return view(get(pid))
 
 
@@ -298,7 +298,7 @@ def _decide_after_consent(pid: str, actor: str) -> dict:
     _save(pid, status="AWAITING_PAYER_APPROVAL", payer_approved=None)
     audit("wall.decision", tenant_id=p["tenant_id"], subject=pid, outcome="ASK", detail=out.as_dict())
     notify(m["payer"]["user_id"], p["tenant_id"], "approval", f"{m['shopper']['name_ka']} ითხოვს დადასტურებას",
-           f"{m['shopper']['name_en']} is asking for approval", f"/payer/p/{pid}")
+           f"{m['shopper']['name_en']} is asking for approval", "/admin")
     return view(get(pid))
 
 
@@ -400,8 +400,8 @@ def payer_suggest(pid: str, sess: dict, alt_index: int, auth_hash: str) -> dict:
         audit("payer.approved_and_suggested", tenant_id=p["tenant_id"], actor=sess["user_id"], subject=pid, outcome="ok",
               detail={"alternative": aq["checkout_id"], "total": aq["total"], "old_authority_invalidated": True})
         notify(m["shopper"]["user_id"], p["tenant_id"], "suggestion",
-               f"{m['payer']['name_ka']} გთავაზობთ სხვა ვარიანტს — {gel(aq['total'])}", f"{m['payer']['name_en']} suggests another option",
-               "/shop")
+               f"შემოგთავაზეს სხვა ვარიანტი: {gel(aq['total'])}", f"{m['payer']['name_en']} suggests another option",
+               "/app")
         return view(get(pid))
 
 
@@ -414,8 +414,8 @@ def payer_decline(pid: str, sess: dict) -> dict:
         _save(pid, status="DECLINED_BY_PAYER", payer_approved=None)
         audit("payer.declined", tenant_id=p["tenant_id"], actor=sess["user_id"], subject=pid, outcome="no_charge")
         m = store.mandate(p["tenant_id"])
-        notify(m["shopper"]["user_id"], p["tenant_id"], "declined", f"{m['payer']['name_ka']}მა ეს შეკვეთა არ დაადასტურა",
-               "The payer declined this order", "/shop")
+        notify(m["shopper"]["user_id"], p["tenant_id"], "declined", "ეს შეკვეთა არ დადასტურდა",
+               "The payer declined this order", "/app")
         return view(get(pid))
 
 
@@ -557,9 +557,9 @@ def on_event(ev: dict) -> dict:
         m = store.mandate(op["tenant_id"])
         if st == "PAID" and pid:
             _complete_order(pid, op)
-            notify(m["payer"]["user_id"], op["tenant_id"], "paid", f"გადახდილია {gel(op['amount'])} (სატესტო)", f"Paid {gel(op['amount'])} (sandbox)", f"/payer/p/{pid}")
+            notify(m["payer"]["user_id"], op["tenant_id"], "paid", f"გადახდილია {gel(op['amount'])} (სატესტო)", f"Paid {gel(op['amount'])} (sandbox)", "/admin")
         elif st == "DECLINED" and pid:
-            notify(m["payer"]["user_id"], op["tenant_id"], "declined", "გადახდა ვერ შესრულდა — თანხა არ ჩამოჭრილა", "Payment declined — no charge", f"/payer/p/{pid}")
+            notify(m["payer"]["user_id"], op["tenant_id"], "declined", "გადახდა ვერ შესრულდა — თანხა არ ჩამოჭრილა", "Payment declined — no charge", "/admin")
         return {"ok": True}
 
 
@@ -653,13 +653,13 @@ def _on_refund_event(ev: dict) -> dict:
           detail={"verified": ev.get("verified"), "provider": ev.get("provider")})
     if st == "REFUNDED":
         m = store.mandate(ret["tenant_id"])
-        notify(m["payer"]["user_id"], ret["tenant_id"], "refunded", f"დაბრუნდა {gel(ret['amount'])} (სატესტო)", f"Refunded {gel(ret['amount'])} (sandbox)", f"/payer/p/{ret['proposal_id']}")
+        notify(m["payer"]["user_id"], ret["tenant_id"], "refunded", f"დაბრუნდა {gel(ret['amount'])} (სატესტო)", f"Refunded {gel(ret['amount'])} (sandbox)", "/admin")
     return {"ok": True}
 
 
 def safety_alert(tenant_id: str, kind: str, summary: str) -> bool:
     m = store.mandate(tenant_id)
-    notify(m["payer"]["user_id"], tenant_id, "safety", "უსაფრთხოების გაფრთხილება: " + summary[:200], "Safety alert: " + summary[:200], "/payer")
+    notify(m["payer"]["user_id"], tenant_id, "safety", "უსაფრთხოების გაფრთხილება: " + summary[:200], "Safety alert: " + summary[:200], "/admin")
     audit("safety.alert", tenant_id=tenant_id, actor="agent", subject=kind, outcome="payer_notified", detail={"summary": summary[:300]})
     return True
 

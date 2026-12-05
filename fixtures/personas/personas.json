@@ -5,9 +5,23 @@
       "tenant_id": "t_nino",
       "persona": "elderly",
       "label_ka": "ნინო (72) — შვილი გიორგი იხდის",
-      "shopper": {"user_id": "nino", "name_ka": "ნინო", "name_en": "Nino", "age": 72, "voice": true},
-      "payer": {"user_id": "giorgi", "name_ka": "გიორგი", "name_en": "Giorgi", "relation_ka": "შვილი"},
-      "address": {"address_version": "addr_nino_v1", "text_ka": "თბილისი, ვაკე, ჭავჭავაძის გამზ. (სინთეზური)"},
+      "shopper": {
+        "user_id": "nino",
+        "name_ka": "ნინო",
+        "name_en": "Nino",
+        "age": 72,
+        "voice": true
+      },
+      "payer": {
+        "user_id": "giorgi",
+        "name_ka": "ადმინი",
+        "name_en": "Admin",
+        "relation_ka": "შვილი"
+      },
+      "address": {
+        "address_version": "addr_nino_v1",
+        "text_ka": "თბილისი, ვაკე, ჭავჭავაძის გამზ. (სინთეზური)"
+      },
       "policy": {
         "policy_version": "elderly-v1",
         "auto_enabled": true,
@@ -16,26 +30,82 @@
         "hard_order_max": 10000,
         "hard_period": "month",
         "hard_period_max": 30000,
-        "allowed_categories": ["kettle", "household", "appliance", "grocery", "medicine", "health_device", "kids"],
+        "allowed_categories": [
+          "kettle",
+          "household",
+          "appliance",
+          "grocery",
+          "medicine",
+          "health_device",
+          "kids"
+        ],
         "medicine_allowed": true,
         "prescription_allowed": false
       },
-      "trusted_merchants": ["m_tsitsinatela", "m_alvani", "m_ia_pharmacy"],
-      "favourites": ["m_tsitsinatela"],
+      "trusted_merchants": [
+        "m_tsitsinatela",
+        "m_alvani",
+        "m_ia_pharmacy"
+      ],
+      "favourites": [
+        "m_tsitsinatela"
+      ],
       "standing_list": [
-        {"entry_id": "st_par", "sku": "IA-PAR-500", "merchant_id": "m_ia_pharmacy", "max_qty": 2, "max_unit_price": 600, "min_interval_days": 7, "expires": "2027-06-30", "label_ka": "პარაცეტამოლი 500 მგ — თვეში რამდენჯერმე"},
-        {"entry_id": "st_vd3", "sku": "IA-VD3-2000", "merchant_id": "m_ia_pharmacy", "max_qty": 1, "max_unit_price": 2000, "min_interval_days": 30, "expires": "2027-06-30", "label_ka": "ვიტამინი D3 — თვეში ერთხელ"},
-        {"entry_id": "st_tea", "sku": "AL-TEA-100", "merchant_id": "m_alvani", "max_qty": 2, "max_unit_price": 1000, "min_interval_days": 7, "expires": "2027-06-30", "label_ka": "შავი ჩაი"}
-      ]
+        {
+          "entry_id": "st_par",
+          "sku": "IA-PAR-500",
+          "merchant_id": "m_ia_pharmacy",
+          "max_qty": 2,
+          "max_unit_price": 600,
+          "min_interval_days": 7,
+          "expires": "2027-06-30",
+          "label_ka": "პარაცეტამოლი 500 მგ — თვეში რამდენჯერმე"
+        },
+        {
+          "entry_id": "st_vd3",
+          "sku": "IA-VD3-2000",
+          "merchant_id": "m_ia_pharmacy",
+          "max_qty": 1,
+          "max_unit_price": 2000,
+          "min_interval_days": 30,
+          "expires": "2027-06-30",
+          "label_ka": "ვიტამინი D3 — თვეში ერთხელ"
+        },
+        {
+          "entry_id": "st_tea",
+          "sku": "AL-TEA-100",
+          "merchant_id": "m_alvani",
+          "max_qty": 2,
+          "max_unit_price": 1000,
+          "min_interval_days": 7,
+          "expires": "2027-06-30",
+          "label_ka": "შავი ჩაი"
+        }
+      ],
+      "onboarded": false
     },
     {
       "tenant_id": "t_luka",
       "persona": "child",
       "label_ka": "ლუკა (8) — დედა თამარი იხდის",
-      "shopper": {"user_id": "luka", "name_ka": "ლუკა", "name_en": "Luka", "age": 8, "voice": false},
-      "payer": {"user_id": "tamar", "name_ka": "თამარი", "name_en": "Tamar", "relation_ka": "დედა"},
+      "shopper": {
+        "user_id": "luka",
+        "name_ka": "ლუკა",
+        "name_en": "Luka",
+        "age": 8,
+        "voice": false
+      },
+      "payer": {
+        "user_id": "tamar",
+        "name_ka": "თამარი",
+        "name_en": "Tamar",
+        "relation_ka": "დედა"
+      },
       "guardian_consent_ref": "consent-demo-0001 (synthetic)",
-      "address": {"address_version": "addr_luka_v1", "text_ka": "ბათუმი, ზღვისპირა ქ. (სინთეზური)"},
+      "address": {
+        "address_version": "addr_luka_v1",
+        "text_ka": "ბათუმი, ზღვისპირა ქ. (სინთეზური)"
+      },
       "policy": {
         "policy_version": "child-v1",
         "auto_enabled": false,
@@ -44,11 +114,16 @@
         "hard_order_max": 1000,
         "hard_period": "week",
         "hard_period_max": 2000,
-        "allowed_categories": ["kids", "grocery"],
+        "allowed_categories": [
+          "kids",
+          "grocery"
+        ],
         "medicine_allowed": false,
         "prescription_allowed": false
       },
-      "trusted_merchants": ["m_alvani"],
+      "trusted_merchants": [
+        "m_alvani"
+      ],
       "favourites": [],
       "standing_list": []
     },
@@ -56,9 +131,23 @@
       "tenant_id": "t_levan",
       "persona": "employee",
       "label_ka": "ლევანი (თანამშრომელი) — მენეჯერი ანა ამტკიცებს",
-      "shopper": {"user_id": "levan", "name_ka": "ლევანი", "name_en": "Levan", "age": 34, "voice": false},
-      "payer": {"user_id": "ana", "name_ka": "ანა", "name_en": "Ana", "relation_ka": "მენეჯერი"},
-      "address": {"address_version": "addr_office_v1", "text_ka": "თბილისი, ოფისი, ვაჟა-ფშაველას გამზ. (სინთეზური)"},
+      "shopper": {
+        "user_id": "levan",
+        "name_ka": "ლევანი",
+        "name_en": "Levan",
+        "age": 34,
+        "voice": false
+      },
+      "payer": {
+        "user_id": "ana",
+        "name_ka": "ანა",
+        "name_en": "Ana",
+        "relation_ka": "მენეჯერი"
+      },
+      "address": {
+        "address_version": "addr_office_v1",
+        "text_ka": "თბილისი, ოფისი, ვაჟა-ფშაველას გამზ. (სინთეზური)"
+      },
       "cost_centre": "CC-OPS-12 (synthetic)",
       "policy": {
         "policy_version": "employee-v1",
@@ -68,15 +157,43 @@
         "hard_order_max": 20000,
         "hard_period": "month",
         "hard_period_max": 100000,
-        "allowed_categories": ["household", "grocery", "kettle", "appliance"],
+        "allowed_categories": [
+          "household",
+          "grocery",
+          "kettle",
+          "appliance"
+        ],
         "medicine_allowed": false,
         "prescription_allowed": false
       },
-      "trusted_merchants": ["m_tsitsinatela", "m_alvani"],
-      "favourites": ["m_alvani"],
+      "trusted_merchants": [
+        "m_tsitsinatela",
+        "m_alvani"
+      ],
+      "favourites": [
+        "m_alvani"
+      ],
       "standing_list": [
-        {"entry_id": "st_office_tea", "sku": "AL-TEA-100", "merchant_id": "m_alvani", "max_qty": 5, "max_unit_price": 1000, "min_interval_days": 1, "expires": "2027-06-30", "label_ka": "ოფისის ჩაი"},
-        {"entry_id": "st_office_bat", "sku": "AL-BAT-AA4", "merchant_id": "m_alvani", "max_qty": 3, "max_unit_price": 1000, "min_interval_days": 1, "expires": "2027-06-30", "label_ka": "ელემენტები AA"}
+        {
+          "entry_id": "st_office_tea",
+          "sku": "AL-TEA-100",
+          "merchant_id": "m_alvani",
+          "max_qty": 5,
+          "max_unit_price": 1000,
+          "min_interval_days": 1,
+          "expires": "2027-06-30",
+          "label_ka": "ოფისის ჩაი"
+        },
+        {
+          "entry_id": "st_office_bat",
+          "sku": "AL-BAT-AA4",
+          "merchant_id": "m_alvani",
+          "max_qty": 3,
+          "max_unit_price": 1000,
+          "min_interval_days": 1,
+          "expires": "2027-06-30",
+          "label_ka": "ელემენტები AA"
+        }
       ]
     }
   ]

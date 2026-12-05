@@ -1,6 +1,6 @@
 """Start all five services (Ctrl+C stops them). Logs go to logs/<service>.log.
-    python scripts/run_all.py            # start
-    python scripts/run_all.py --reset    # wipe local databases first (fresh seed)
+    python scripts/run_all.py            # start with fresh data (registration starts over every run)
+    python scripts/run_all.py --keep     # start and keep the data from the previous run
 """
 import os
 import signal
@@ -21,7 +21,7 @@ ORDER = ["merchant", "payments", "wall", "agent", "gateway"]
 def main() -> None:
     if not (ROOT / "secrets" / "public" / "keys.json").exists():
         subprocess.check_call([sys.executable, str(ROOT / "scripts" / "gen_keys.py")])
-    if "--reset" in sys.argv:
+    if "--keep" not in sys.argv:
         for f in (ROOT / "data").glob("*.db*"):
             f.unlink()
     (ROOT / "logs").mkdir(exist_ok=True)
@@ -45,7 +45,7 @@ def main() -> None:
     for s, p in procs:
         state = "DOWN (see logs/%s.log)" % s if s in pending else "up"
         print(f"  {s:<9} :{PORTS[s]}  {state}")
-    print("\nOpen http://localhost:8000  (lab: http://localhost:8000/lab). Ctrl+C to stop.", flush=True)
+    print("\n  Admin app:  http://localhost:8000/admin\n  User app:   http://localhost:8000/app\n  Lab:        http://localhost:8000/lab\nCtrl+C to stop.", flush=True)
     try:
         while all(p.poll() is None for _, p in procs):
             time.sleep(1)

@@ -340,7 +340,7 @@ def test_enrollment_return_and_forget(env):
     assert env.flitt.counts["/checkout/url"] == 1
     env.flitt.orders[eid].update(order_status="reversed", rectoken="very_private_rectoken", reversal_amount=100)
     returned = env.client.post(f"/pay/return?enr={eid}", follow_redirects=False)
-    assert returned.status_code == 303 and returned.headers["location"] == "/payer?enrolled=1"
+    assert returned.status_code == 303 and returned.headers["location"] == "/admin?card=1"
     assert env.client.get("/internal/enrollments/giorgi").json() == {"status": "ACTIVE", "card_mask": "444455XXXXXX6666"}
     assert "very_private" not in json.dumps(events(env, "ACTIVE"))
     env.client.delete("/internal/enrollments/giorgi")
@@ -352,7 +352,7 @@ def test_enrollment_return_and_forget(env):
 def test_browser_return_ignores_claimed_paid_status(env):
     oid = create(env)["operation_id"]
     response = env.client.get(f"/pay/return?op={oid}&order_status=approved", follow_redirects=False)
-    assert response.status_code == 303 and response.headers["location"] == "/payer"
+    assert response.status_code == 303 and response.headers["location"] == "/admin"
     assert env.service.require("operation", oid)["status"] == "AWAITING_PAYER"
 
 

@@ -163,3 +163,18 @@ async def lab_act(request: Request):
     elif act == "inject":
         _note(f"inject {f.get('sku')}={f.get('enabled')}", _post("merchant", "/lab/inject", {"sku": f.get("sku"), "enabled": f.get("enabled") == "1"})[1])
     return RedirectResponse("/lab", status_code=303)
+
+
+@router.get("/enter/{who}")
+def enter(who: str, request: Request):
+    """Demo sign-in on the laptop running the system: opens the User or Admin app without a password.
+    Refused when the request comes through a tunnel/proxy; there the normal login page is used."""
+    user = {"user": "nino", "admin": "giorgi"}.get(who)
+    if not user:
+        return JSONResponse({"detail": "unknown"}, status_code=404)
+    if not _local_only(request):
+        return RedirectResponse(f"/login?role={'shopper' if who == 'user' else 'payer'}&next=/{'app' if who == 'user' else 'admin'}", status_code=303)
+    code, body = _post("wall", "/lab/invite", {"user_id": user})
+    if code != 200:
+        return HTMLResponse("<p>The system is still starting. Reload in a moment.</p>", status_code=503)
+    return RedirectResponse(body["url"], status_code=303)
