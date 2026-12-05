@@ -32,22 +32,22 @@
     </div></form>
   </main>
 
-  <main class="main" id="voiceView" hidden style="background:radial-gradient(ellipse at 50% 45%,rgba(45,212,191,.10),transparent 55%)">
+  <main class="main" id="voiceView" hidden style="background:radial-gradient(ellipse at 50% 45%,rgba(0,174,239,.10),transparent 55%)">
     <header class="hdr" style="border:0"><button class="iconbtn" id="vBack" aria-label="უკან"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M19 12H5M11 6l-6 6 6 6"/></svg></button>
       <h1>ხმით საუბარი</h1><span class="status" id="vStatus"><span class="dot"></span><span id="vStatusT">გისმენთ</span></span></header>
     <div class="voice" id="voiceBody">
       <div class="hint" id="vHint">თქვით, რა გჭირდებათ</div>
       <svg class="orb-svg" viewBox="0 0 400 400" aria-hidden="true">
-        <defs><linearGradient id="g1" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#2DD4BF"/><stop offset="1" stop-color="#86EFAC"/></linearGradient>
-        <radialGradient id="glow"><stop offset=".55" stop-color="#2DD4BF" stop-opacity=".25"/><stop offset="1" stop-color="#2DD4BF" stop-opacity="0"/></radialGradient></defs>
+        <defs><linearGradient id="g1" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#7FD3F7"/><stop offset=".55" stop-color="#0079C1"/><stop offset="1" stop-color="#00AEEF"/></linearGradient>
+        <radialGradient id="glow"><stop offset=".45" stop-color="#7FD3F7" stop-opacity=".35"/><stop offset="1" stop-color="#7FD3F7" stop-opacity="0"/></radialGradient></defs>
         <circle cx="200" cy="200" r="190" fill="url(#glow)"/>
         <g class="ga" fill="none" stroke="url(#g1)" stroke-width="1" opacity=".55" id="ga"></g>
         <g class="gb" fill="none" stroke="url(#g1)" stroke-width="1" opacity=".4" id="gb"></g>
         <circle class="ring" cx="200" cy="200" r="90" fill="none" stroke="url(#g1)" stroke-width="5"/>
-        <circle cx="200" cy="200" r="84" fill="#050807"/>
+        <circle cx="200" cy="200" r="84" fill="#FFFFFF" style="filter:drop-shadow(0 0 10px rgba(0,121,193,.25))"/>
       </svg>
       <div class="said" id="said" aria-live="polite"></div>
-      <div class="wave" aria-hidden="true"><span style="height:14px"></span><span style="height:22px;animation-delay:.15s"></span><span style="height:30px;animation-delay:.3s;background:#5FE0B4"></span><span style="height:24px;animation-delay:.45s;background:var(--accent-2)"></span><span style="height:30px;animation-delay:.6s;background:#5FE0B4"></span><span style="height:20px;animation-delay:.75s"></span><span style="height:12px;animation-delay:.9s"></span></div>
+      <div class="wave" aria-hidden="true"><span style="height:14px"></span><span style="height:22px;animation-delay:.15s"></span><span style="height:30px;animation-delay:.3s;background:var(--accent-2)"></span><span style="height:24px;animation-delay:.45s;background:#7FD3F7"></span><span style="height:30px;animation-delay:.6s;background:var(--accent-2)"></span><span style="height:20px;animation-delay:.75s"></span><span style="height:12px;animation-delay:.9s"></span></div>
     </div>
     <div class="vfoot">
       <button class="iconbtn" id="vChat" aria-label="ჩატზე გადასვლა"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M21 12a8 8 0 0 1-11.6 7.1L4 20l1-4.6A8 8 0 1 1 21 12z"/></svg></button>
