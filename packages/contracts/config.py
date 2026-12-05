@@ -21,15 +21,19 @@ FLITT_API_BASE = "https://pay.flitt.com/api"
 
 
 def _load_dotenv() -> None:
-    env = ROOT / ".env"
-    if not env.exists():
-        return
-    for line in env.read_text(encoding="utf-8").splitlines():
-        line = line.strip()
-        if not line or line.startswith("#") or "=" not in line:
+    # Explicit process settings win, then the app file, then the workspace file.
+    # Empty template values must not hide a configured workspace key.
+    for path in (ROOT / ".env", ROOT.parent / ".env"):
+        if not path.exists():
             continue
-        k, v = line.split("=", 1)
-        os.environ.setdefault(k.strip(), v.strip().strip('"').strip("'"))
+        for line in path.read_text(encoding="utf-8").splitlines():
+            line = line.strip()
+            if not line or line.startswith("#") or "=" not in line:
+                continue
+            k, v = line.split("=", 1)
+            v = v.strip().strip('"').strip("'")
+            if v:
+                os.environ.setdefault(k.strip(), v)
 
 
 _load_dotenv()

@@ -127,6 +127,7 @@ async def tts(body: TtsIn, s: dict = Depends(shopper)):
 @app.post("/shop/api/forget")
 def forget(s: dict = Depends(shopper)):
     llm.HISTORY.pop(s["user_id"], None)
+    llm.SIMPLE_CHOICES.pop(s["cookie"], None)
     return {"ok": True}
 
 
@@ -139,5 +140,6 @@ def info(s: dict = Depends(shopper)):
 @app.post("/lab/reset")
 def lab_reset(caller: str = Depends(service_guard(SEC, {"gateway"}))):
     llm.HISTORY.clear()
+    llm.SIMPLE_CHOICES.clear()
     _sessions.clear()
     return {"ok": True}

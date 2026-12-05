@@ -48,6 +48,7 @@ class Ctx:
         self.events: list[dict] = []      # UI events for the shopper screen
         self._rules: dict | None = None
         self.quotes: dict = {}            # sku -> checkout session (created this conversation)
+        self.needs_selection = False     # a related offer is not authority to buy a substitute
 
     def wall_get(self, path: str) -> dict:
         r = wall.get(path, headers={"X-Ojakhi-User-Session": self.cookie})
@@ -87,19 +88,33 @@ async def t_get_family_rules(ctx: Ctx) -> dict:
 
 async def t_search_catalog(ctx: Ctx, query: str, category: str | None = None, max_delivered_total_gel: float | None = None) -> dict:
     rules = ctx.rules()
-    args = {"query": query, "limit": 12}
+    # Filter by family before truncating: the cheapest twelve from other shops
+    # must not hide a valid result from the family's selected shop.
+    args = {"query": query, "limit": 100}
     if category:
         args["category"] = category
-    if max_delivered_total_gel:
+    if max_delivered_total_gel is not None:
         args["max_delivered_total"] = int(round(max_delivered_total_gel * 100))
     res = await mcp_call("search_catalog", args)
     items = res.get("results", res) if isinstance(res, dict) else res
     trusted = {s["merchant_id"] for s in rules["trusted_shops"]}
     allowed = set(rules["allowed_categories"])
     eligible = [i for i in items if i["merchant_id"] in trusted and i["category"] in allowed]
+    related = [i for i in res.get("related_results", []) if i["merchant_id"] in trusted and i["category"] in allowed and i["in_stock"]] if isinstance(res, dict) else []
     hidden = len(items) - len(eligible)
-    return {"results": [_brief(i) for i in eligible[:8]], "hidden_untrusted_or_not_allowed": hidden,
-            "note": "Only trusted shops and allowed categories are listed."}
+    available = []
+    if not any(i["in_stock"] for i in eligible):
+        ctx.needs_selection = True
+        inventory = await mcp_call("search_catalog", {"query": "", "limit": 100})
+        inventory = inventory.get("results", [])
+        for cat in sorted(allowed):
+            group = [i for i in inventory if i["merchant_id"] in trusted and i["category"] == cat and i["in_stock"]
+                     and (max_delivered_total_gel is None or i["delivered_total"] <= round(max_delivered_total_gel * 100))]
+            if group:
+                available.append({"category": cat, "count": len(group), "examples": [_brief(i) for i in group[:3]]})
+    return {"results": [_brief(i) for i in eligible[:8]], "related_results": [_brief(i) for i in related[:6]],
+            "available_categories": available, "hidden_untrusted_or_not_allowed": hidden,
+            "note": "Only selected shops and allowed categories are listed. Related results are suggestions, NOT exact matches: show with submit_request=false and ask which one they want. Never substitute medicine or claim equivalence. If nothing related is available, name actual available categories/examples and ask what they want to see."}
 
 
 async def t_get_product(ctx: Ctx, sku: str) -> dict:
@@ -131,8 +146,9 @@ def _quote_view(cs: dict) -> dict:
 
 
 async def t_compare_options(ctx: Ctx, skus: list[str], quantity: int = 1, note_ka: str = "", submit_request: bool = False) -> dict:
-    """Creates exact signed quotes for up to 3 options and SHOWS them to the shopper as big tappable cards."""
+    """Quote comparable options; feature the cheapest delivered offer with collapsed alternatives."""
     skus = list(dict.fromkeys(skus))[:3]
+    submit_request = submit_request and not ctx.needs_selection
     out, errors = [], []
     for s in skus:
         try:
@@ -145,7 +161,8 @@ async def t_compare_options(ctx: Ctx, skus: list[str], quantity: int = 1, note_k
             errors.append({"sku": s, "error": str(e)[:120]})
     out.sort(key=lambda x: x["total_gel"])
     if out:
-        ctx.events.append({"type": "options", "note_ka": note_ka[:200], "items": out, "submit_request": submit_request})
+        ctx.events.append({"type": "options", "note_ka": note_ka[:200], "items": out, "submit_request": submit_request,
+                           "related": ctx.needs_selection})
     return {"shown_to_shopper": out, "errors": errors,
             "next": "The cheapest matching offer is featured, with alternatives collapsed. If submit_request is true, the browser sends this request; do not call propose_purchase again. Do not claim payment succeeded."}
 
@@ -154,6 +171,8 @@ async def t_propose_purchase(ctx: Ctx, sku: str, quantity: int = 1, alternative_
                              shopper_words: str = "", reason_ka: str = "") -> dict:
     """Send the shopper's chosen item (+ up to 2 alternatives for the payer) to the Wall. The shopper then
     confirms with a button on her screen; the Wall decides AUTO / ASK / DENY."""
+    if ctx.needs_selection:
+        raise ToolError("The exact requested product was unavailable. Show related offers with compare_options and wait for the shopper to choose; do not propose a substitute.")
     primary = await _quote(ctx, sku, max(1, min(10, quantity)))
     alts = []
     for a in (alternative_skus or [])[:2]:

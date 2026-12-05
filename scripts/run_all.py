@@ -71,7 +71,16 @@ def main() -> None:
         pass
     finally:
         for _, p in procs:
-            p.terminate()
+            stop_tree(p)
+
+
+def stop_tree(p: subprocess.Popen) -> None:
+    """On Windows the venv python.exe is a launcher that starts the real interpreter as a child, so
+    terminating only the launcher leaves the server running. Stop the whole tree."""
+    if os.name == "nt":
+        subprocess.run(["taskkill", "/T", "/F", "/PID", str(p.pid)], capture_output=True)
+    else:
+        p.terminate()
 
 
 if __name__ == "__main__":

@@ -17,7 +17,7 @@ First time on a new machine: `py -3.12 -m venv .venv`, then `.venv\Scripts\pytho
 
 **Modes**
 - With `OPENAI_API_KEY`: the agent uses OpenAI tool calling (`OPENAI_MODEL`, default `gpt-4.1`), voice input is recorded in the browser and transcribed by `gpt-4o-transcribe` (stops by itself after a short silence), and replies are spoken by `gpt-4o-mini-tts`.
-- Without it: keyword search plus tap-to-choose, and voice input falls back to Chrome's built-in `ka-GE` recognition with no spoken replies.
+- Without it: conversational keyword search asks for a specific item when the request is broad. A matching purchase request selects the cheapest delivered offer; browsing does not submit. Voice input falls back to Chrome's built-in `ka-GE` recognition with no spoken replies.
 - Everything else works the same in every mode.
 
 ## The two apps (one origin: http://localhost:8000)
@@ -47,8 +47,8 @@ First time on a new machine: `py -3.12 -m venv .venv`, then `.venv\Scripts\pytho
 Click **Reset all demo data** on `/lab` before each run. `/lab` also has "Preload" buttons that skip straight to the payer side.
 
 1. **Kettle with alternatives (ASK).**
-   - The User types or says "ჩაიდანი მჭირდება" and sees 3 real kettles with photos and shop badges (Elit Electronics 49.99 ₾ and 59.99 ₾, Zoommer 74 ₾, delivery included).
-   - Tapping **შეკვეთა** sends it. Her status becomes "Waiting for approval".
+   - The User types or says "ჩაიდანი მჭირდება". The cheapest matching delivered offer is featured and the browser submits its request to the Wall. Her status becomes "Waiting for approval".
+   - **სხვა ვარიანტები** expands the other offers. Choosing one changes the same pending request, invalidates the previous approval, and reruns the Wall checks. Alternatives can be changed before approval/payment begins.
    - The Admin's card shows her words, the product, the Wall's checks, and "სხვა ვარიანტები" with the other two products.
 2. **Approve and suggest.**
    - The Admin picks the 49.99 ₾ option ("არჩევა") and approves it. The User sees the suggestion.
@@ -94,7 +94,7 @@ Browser ──► gateway :8000 (only browser routes + Flitt callback; strips se
 ```
 **Money flow**
 1. The agent proposes a merchant-signed quote.
-2. The shopper confirms by tapping a button. That request goes browser → Wall, never through the agent.
+2. For an explicit shopping request, the browser submits the recommended exact offer; browsing uses a button. The submission goes browser → Wall, never through the agent. A later alternative choice is bound to the current request and the alternative's exact revision.
 3. The Wall decides. For ASK, the payer approves the **exact revision**: the authority hash binds the shop, payee, items, total, address, policy and expiry.
 4. The Wall atomically reserves the budget and writes an outbox entry, then signs a single-use grant.
 5. Payments verifies the grant on its own and persists the operation.
@@ -125,7 +125,10 @@ Browser ──► gateway :8000 (only browser routes + Flitt callback; strips se
 
 ## Tests
 ```powershell
-.venv\Scripts\python -m pytest -q -p no:cacheprovider tests        # 136 unit/contract tests (they use the frozen fictional catalog in tests/fixtures)
+.venv\Scripts\python -m pytest -q -p no:cacheprovider tests        # unit/contract tests use the frozen fictional catalog in tests/fixtures
 .venv\Scripts\python tests\e2e\smoke_flow.py                       # live end-to-end over the gateway (services running)
+.venv\Scripts\python tests\e2e\refinement_flow.py                  # recommendation + amendment; keeps existing data
 .venv\Scripts\python scripts\flitt_smoke.py                        # live Flitt sandbox: hosted + verification checkouts
 ```
+
+Admin setup and settings offer editable monthly, per-order, automatic per-order and automatic daily limits. Optional category limits apply to the delivered order total; leaving a category limit blank uses the overall per-order limit. Hard limits block purchases; automatic thresholds route non-qualifying requests for approval. Category selection alone never grants automatic authority: the standing list and saved-card requirements still apply.

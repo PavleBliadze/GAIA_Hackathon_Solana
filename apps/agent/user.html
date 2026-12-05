@@ -86,11 +86,12 @@ async function api(path,body){const r=await fetch(path,{method:'POST',headers:{'
 async function send(text){text=(text||'').trim();if(!text||busy||!READY)return;busy=true;lastWords=text;me(text);$('text').value='';const t=typing();
   try{const j=await api('/shop/api/chat',{text});t.remove();if(j.reply)aiText(j.reply);
     const events=j.events||[], hasProposal=events.some(ev=>ev.type==='proposal');
-    for(const ev of events){if(ev.type==='options'&&!hasProposal){if(ev.submit_request&&ev.items.length)await chooseOption(ev.items[0],ev.items,text);else showOptions(ev.items)}}
-    await poll()}catch(e){t.remove();aiText('კავშირი შეწყდა. სცადეთ თავიდან.')}finally{busy=false}}
-function showOptions(items){if(!items.length)return;
+    const ev=events.filter(e=>e.type==='options').at(-1);
+    if(ev&&!hasProposal){if(ev.submit_request&&ev.items.length)await chooseOption(ev.items[0],ev.items,text);else showOptions(ev.items,ev)}
+    await poll(true)}catch(e){t.remove();aiText('კავშირი შეწყდა. სცადეთ თავიდან.')}finally{busy=false}}
+function showOptions(items,meta={}){if(!items.length)return;
   const tile=i=>`<div class="tile"><div class="ph"><img src="${esc(i.image_url)}" alt=""><span class="shop">${esc(i.shop)}</span></div><span class="n">${esc(i.title_ka)}</span><span class="s">მიტანა ${esc(day(i.delivery_date))} · მიტანა ფასშია</span><span class="p">${fmt(i.total_gel)} ₾</span><button class="go" data-sku="${esc(i.sku)}">მოთხოვნის გაგზავნა</button></div>`;
-  ai(`<div class="offer-set" data-items="${esc(JSON.stringify(items))}" data-words="${esc(lastWords)}"><div class="recommend-label">საუკეთესო ფასი მიტანით</div><div class="tiles">${tile(items[0])}</div>${items.length>1?`<details class="other-options"><summary>სხვა ვარიანტები (${items.length-1})</summary><div class="tiles">${items.slice(1).map(tile).join('')}</div></details>`:''}</div>`)}
+  ai(`<div class="offer-set" data-items="${esc(JSON.stringify(items))}" data-words="${esc(lastWords)}"><div class="recommend-label">${esc(meta.note_ka||(meta.related?'ხელმისაწვდომი მსგავსი პროდუქტები':'საუკეთესო ფასი მიტანით'))}</div><div class="tiles">${tile(items[0])}</div>${items.length>1?`<details class="other-options" ${meta.related?'open':''}><summary>სხვა ვარიანტები (${items.length-1})</summary><div class="tiles">${items.slice(1).map(tile).join('')}</div></details>`:''}</div>`)}
 async function chooseOption(item,items,words){
   const j=await api('/shop/api/choose',{sku:item.sku,quantity:item.quantity||1,alternatives:items.filter(i=>i.sku!==item.sku).map(i=>i.sku).slice(0,2),words});
   const p=j.proposal;if(!p){aiText(j.reply||'მოთხოვნა ვერ გაიგზავნა.');return false}
@@ -98,7 +99,7 @@ async function chooseOption(item,items,words){
     const w=await (await fetch('/w/shopper/state',{cache:'no-store'})).json();const v=w.proposals.find(x=>x.proposal_id===p.proposal_id);
     if(v){const r=await api(`/w/shopper/p/${p.proposal_id}/confirm`,{authority_hash:v.authority_hash});if(r.detail)aiText(r.detail.message||'მოთხოვნა ვერ გაიგზავნა.')}
   }
-  await poll();return true}
+  await poll(true);return true}
 
 function requestCard(v){
   const editable=['AWAITING_SHOPPER_CONFIRMATION','AWAITING_PAYER_APPROVAL'].includes(v.status);
@@ -116,7 +117,7 @@ $('msgs').addEventListener('click',async e=>{const b=e.target.closest('button');
     try{const items=JSON.parse(box.dataset.items);const ok=await chooseOption(items.find(i=>i.sku===b.dataset.sku),items,box.dataset.words);if(!ok)box.querySelectorAll('button').forEach(x=>x.disabled=false)}
     catch(_){aiText('ვერ მოხერხდა. სცადეთ თავიდან.');box.querySelectorAll('button').forEach(x=>x.disabled=false)}finally{busy=false}return}
   if(b.dataset.act==='option'){busy=true;b.disabled=true;try{const r=await api(`/w/shopper/p/${b.dataset.id}/option`,{alt_index:+b.dataset.index,authority_hash:b.dataset.hash,current_hash:b.dataset.current});
-    if(r.detail)aiText(r.detail.message||'მოთხოვნა ვერ შეიცვალა.');else aiText('მოთხოვნა შეიცვალა. არჩეული ვარიანტი განახლებულია.');await poll()}
+    if(r.detail)aiText(r.detail.message||'მოთხოვნა ვერ შეიცვალა.');else aiText('მოთხოვნა შეიცვალა. არჩეული ვარიანტი განახლებულია.');await poll(true)}
     catch(_){aiText('კავშირი შეწყდა. სცადეთ თავიდან.')}finally{busy=false;b.disabled=false}return}
   const id=b.dataset.id, act=b.dataset.act;if(!id)return;b.closest('.acts').querySelectorAll('button').forEach(x=>x.disabled=true);let r;
   if(act==='confirm')r=await api(`/w/shopper/p/${id}/confirm`,{authority_hash:b.dataset.hash});
@@ -157,7 +158,7 @@ function renderOrders(){const q=$('q').value.trim().toLowerCase();const day=new 
   const today=list.filter(v=>v.created_at*1000>=day), older=list.filter(v=>v.created_at*1000<day);
   $('orders').innerHTML=(today.length?'<div class="label">დღეს</div>'+today.map(row).join(''):'')+(older.length?'<div class="label" style="margin-top:10px">ადრე</div>'+older.map(row).join(''):'')
     +(list.length?'':'<p style="color:var(--muted);font-size:13px;margin:0 4px">შეკვეთები ჯერ არ არის</p>')}
-async function poll(){let r;try{r=await fetch('/w/shopper/state',{cache:'no-store'})}catch(_){return}
+async function poll(force=false){if(busy&&!force)return;let r;try{r=await fetch('/w/shopper/state',{cache:'no-store'})}catch(_){return}
   if(r.status===401){location.href='/enter/user';return}const j=await r.json();
   if(j.ready!==READY){READY=j.ready;setReady()}
   PROPS=j.proposals;renderOrders();syncRequestCards();

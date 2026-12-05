@@ -1,6 +1,7 @@
 """The shopping agent loop (OpenAI tool calling). Untrusted merchant free text never enters this context."""
 from __future__ import annotations
 
+import asyncio
 import json
 import re
 
@@ -9,6 +10,7 @@ from packages.contracts.config import env
 
 MAX_STEPS = 8
 HISTORY: dict[str, list[dict]] = {}     # per shopper user_id (prototype: in memory; lab reset clears)
+SIMPLE_CHOICES: dict[str, list[dict]] = {}
 
 SYSTEM = """You are "ოჯახი" (Ojakhi), a patient shopping helper for {name}, persona: {persona}.
 {payer} ({relation}) pays and decides; an independent security system called the Wall checks every payment. You cannot pay, approve, or confirm anything yourself.
@@ -17,7 +19,7 @@ Language: answer in simple, warm Georgian (ქართული), short sentenc
 
 How to shop:
 1. Understand the need. If the item, quantity or anything important is unclear, ask ONE clarifying question and do not search yet (CLARIFY).
-2. search_catalog with short Georgian keywords. Never invent products, prices or shops; only use tool results.
+2. search_catalog with the item's name and important brand/model/strength requirements, excluding greetings. It understands Georgian, English, common synonyms and inflected words. Never invent products, prices or shops; only use tool results.
 3. Once the item is specific, compare_options with up to 3 matching SKUs and the requested quantity (default one). Match ALL explicit requirements first (item, brand, size, strength, budget); never choose an unrelated cheaper item. For a clear buying request set submit_request=true. The UI features the lowest delivered total and sends its purchase request automatically; alternatives stay under "სხვა ვარიანტები" and can replace the pending request. For browsing or price questions use submit_request=false. Explain the recommendation briefly; do not ask the user to choose among all the cards.
 4. After compare_options with submit_request=true, do NOT call propose_purchase: the browser handles the request. If she explicitly names one previously shown SKU, you may call propose_purchase for that exact choice. Never create another request when she is only asking a question about an existing one.
 5. Say the best matching option is shown and alternatives are available; the UI reports whether the request was actually sent. Never say "bought/ordered/paid" (ნაყიდია/შეკვეთილია/გადახდილია) unless get_order_status says PAID.
@@ -44,14 +46,16 @@ User: "ჩაიდანი მინდა"
 Assistant: find matching kettles, compare with submit_request=true, explain lowest price includes delivery.
 User: "მადლობა"
 Assistant: "სიამოვნებით დაგეხმარებით!" No search or new request.
-Remember earlier answers; do not repeat an answered question. A greeting attached to a shopping request is not a search term. When nothing matches, ask for the name/model or one useful detail, never demand a one-word command.
+Remember earlier answers; do not repeat an answered question. A greeting attached to a shopping request is not a search term.
+If search_catalog has no in-stock exact match, acknowledge that the requested item is unavailable in the selected shops. Use related_results to show up to three actual in-stock products with compare_options(submit_request=false); briefly explain what differs and ask which they would like. Never automatically send a substitute purchase request. If related_results is empty, use available_categories and their actual example names to offer a useful browsing direction; do not claim unrelated products are substitutes. You may search a relevant broader category to find alternatives, but must still wait for a choice after relaxing any original requirement. Do not end at "not found" or repeatedly ask the user to rephrase.
+For unavailable medicine, available pharmacy products may be listed as catalog inventory only, never recommended as treatment alternatives or claimed equivalent. Ask for the exact name/strength they already intend to buy. Do not infer a medicine from symptoms.
 """
 
 
 def _client():
     from openai import OpenAI
 
-    return OpenAI(api_key=env("OPENAI_API_KEY"), timeout=60)
+    return OpenAI(api_key=env("OPENAI_API_KEY"), timeout=30, max_retries=0)
 
 
 def model_name() -> str:
@@ -61,6 +65,22 @@ def model_name() -> str:
 async def chat(user_id: str, ctx: Ctx, text: str) -> dict:
     if not env("OPENAI_API_KEY"):
         return await simple_mode(ctx, text)
+    from openai import APIError
+    start = len(HISTORY.get(user_id, []))
+    try:
+        return await _llm_chat(user_id, ctx, text)
+    except APIError:
+        # Keep shopping usable during an API outage, with no dangling tool calls.
+        del HISTORY.setdefault(user_id, [])[start:]
+        if ctx.events:
+            for event in ctx.events:
+                if event["type"] == "options":
+                    event["submit_request"] = False
+            return {"reply": "ხელმისაწვდომი ვარიანტები ქვემოთაა. რომელი გსურთ?", "events": ctx.events, "mode": "simple"}
+        return await simple_mode(ctx, text)
+
+
+async def _llm_chat(user_id: str, ctx: Ctx, text: str) -> dict:
     rules = ctx.rules()
     hist = HISTORY.setdefault(user_id, [])
     sysmsg = {"role": "system", "content": SYSTEM.format(name=rules["shopper_name_ka"], persona=rules["persona"],
@@ -71,7 +91,7 @@ async def chat(user_id: str, ctx: Ctx, text: str) -> dict:
     reply = ""
     for _ in range(MAX_STEPS):
         msgs = [sysmsg] + hist[-30:]
-        r = client.chat.completions.create(model=model_name(), messages=msgs, tools=openai_tools(), temperature=0.2)
+        r = await asyncio.to_thread(client.chat.completions.create, model=model_name(), messages=msgs, tools=openai_tools(), temperature=0.2)
         m = r.choices[0].message
         if m.tool_calls:
             hist.append({"role": "assistant", "content": m.content or "", "tool_calls": [
@@ -125,33 +145,39 @@ async def simple_mode(ctx: Ctx, text: str) -> dict:
         return answer(("გამარჯობა! " if "გამარჯობა" in text else "") + question)
     if any(w.startswith(s) for w in words for s in ("მტკივ", "ტკივილ", "სიცხე", "ხველ")):
         return answer("მედიკამენტის შერჩევაში ფარმაცევტი ან ექიმი დაგეხმარებათ. თუ დასახელება უკვე იცით, რომელი მედიკამენტის ყიდვა გსურთ?")
-    words = specific or words
-    found = None
-    for w in [" ".join(words)] + words:
-        for cand in (w, w[:-1], w[:-2]):
-            if len(cand) < 3:
-                continue
-            res = await t_search_catalog(ctx, cand)
-            if res["results"]:
-                found = res
-                break
-        if found:
-            break
-    if not found:
-        return answer("ამ დასახელებით თქვენს არჩეულ მაღაზიებში პროდუქტი ვერ ვიპოვე. შეგიძლიათ დამიზუსტოთ დასახელება ან მოდელი?")
+    ordinal = next((i for i, names in enumerate((('პირველი', 'first'), ('მეორე', 'second'), ('მესამე', 'third')))
+                    if any(n in words for n in names)), None)
+    previous = SIMPLE_CHOICES.get(ctx.cookie, [])
+    if ordinal is not None and ordinal < len(previous):
+        item = previous[ordinal]
+        await t_compare_options(ctx, [item['sku']], 1, '', submit_request=True)
+        return {"reply": "თქვენი არჩეული ვარიანტის მოთხოვნას ვამზადებ.", "events": ctx.events, "mode": "simple"}
+    found = await t_search_catalog(ctx, text)
     stock = [i for i in found["results"] if i["in_stock"]]
     if not stock:
-        return answer("ეს პროდუქტი ახლა მარაგში არ არის. სხვა დასახელებას ხომ არ ეძებთ?")
-    # Do not silently drop brand, strength or other explicit qualifiers in fallback mode.
-    if len(words) > 1:
-        narrowed = [i for i in stock if all(w.rstrip("ი") in (i["title_ka"] + " " + json.dumps(i.get("attributes", {}), ensure_ascii=False)).lower() for w in words)]
-        if not narrowed:
-            return answer("ზუსტად ამ მოთხოვნის შესაბამისი ვარიანტი ვერ დავაზუსტე. რომელი დასახელება ან მოდელი გსურთ?")
-        stock = narrowed
+        related = found.get("related_results", [])[:3]
+        if related:
+            ctx.needs_selection = True
+            await t_compare_options(ctx, [i["sku"] for i in related], 1, "ხელმისაწვდომი მსგავსი პროდუქტები", submit_request=False)
+            SIMPLE_CHOICES[ctx.cookie] = sorted(related, key=lambda i: i["delivered_total_gel"])
+            medical = any(i["category"] == "medicine" for i in related)
+            reply = ("ეს მედიკამენტი ზუსტად ამ დასახელებით ხელმისაწვდომი არ არის. ქვემოთ აფთიაქის ხელმისაწვდომი პროდუქტებია; ისინი მოთხოვნილი წამლის შემცვლელად არ არის შერჩეული. რომელი ზუსტი დასახელების ნახვა გსურთ?" if medical else
+                     "ზუსტად ეს პროდუქტი ახლა ხელმისაწვდომი არ არის. გაჩვენებთ დაკავშირებულ, მარაგში არსებულ ვარიანტებს — მოთხოვნას მხოლოდ თქვენი არჩევის შემდეგ გავგზავნი. რომელი გაინტერესებთ?")
+            return {"reply": reply, "events": ctx.events, "mode": "simple"}
+        groups = found.get("available_categories", [])
+        examples = [g["examples"][0]["title_ka"] for g in groups if g.get("examples")][:4]
+        if examples:
+            return answer("ეს პროდუქტი და მასთან ახლოს მდგომი ვარიანტი თქვენს არჩეულ მაღაზიებში ვერ ვიპოვე. ამჟამად ხელმისაწვდომია: " + "; ".join(examples) + ". რომელი გაინტერესებთ?")
+        return answer("თქვენს არჩეულ მაღაზიებსა და კატეგორიებში ახლა ხელმისაწვდომი პროდუქტი არ ჩანს. ბარათის მფლობელს შეუძლია მაღაზიებისა და კატეგორიების დამატება.")
     medicines = [i for i in stock if i["category"] == "medicine"]
     if medicines and len({(i["title_ka"], json.dumps(i.get("attributes", {}), sort_keys=True)) for i in medicines}) > 1:
-        return answer("ამ მედიკამენტის რამდენიმე ვარიანტია. რომელი დოზირება და ფორმა გსურთ, როგორც შეფუთვაზე წერია?")
+        ctx.needs_selection = True
+        choices = sorted(medicines, key=lambda i: i["delivered_total_gel"])[:3]
+        await t_compare_options(ctx, [i["sku"] for i in choices], 1, "აირჩიეთ ზუსტი შეფუთვა", submit_request=False)
+        SIMPLE_CHOICES[ctx.cookie] = choices
+        return {"reply": "ეს მედიკამენტი რამდენიმე შეფუთვითაა ხელმისაწვდომი. რომელი ზუსტი დასახელება და შეფუთვა გსურთ?", "events": ctx.events, "mode": "simple"}
     items = sorted(stock, key=lambda i: (i["delivered_total_gel"], i["delivery_days"]))[:3]
     browsing = any(w in text.lower() for w in ("რა ღირს", "ფასი", "მაჩვენე", "შეადარე", "price", "compare"))
     await t_compare_options(ctx, [i["sku"] for i in items], 1, "", submit_request=not browsing)
+    SIMPLE_CHOICES[ctx.cookie] = items
     return {"reply": "ყველაზე იაფი შესაბამისი ვარიანტი წინ არის — ფასი მიტანასაც მოიცავს. სხვა ვარიანტების ნახვაც შეგიძლიათ.", "events": ctx.events, "mode": "simple"}

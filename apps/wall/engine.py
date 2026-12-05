@@ -339,7 +339,7 @@ def _check8(p: dict):
     from apps.wall.policy import Check
     ok = p["shopper_confirmed"] is not None
     return Check(8, "shopper confirmation", "pass" if ok else "fail",
-                 "shopper confirmed this exact revision by button" if ok else "not confirmed")
+                 "shopper session submitted this exact revision" if ok else "not confirmed")
 
 
 def shopper_respond_suggestion(pid: str, sess: dict, action: str, auth_hash: str | None) -> dict:

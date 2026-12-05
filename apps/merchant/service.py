@@ -16,6 +16,7 @@ from packages.contracts.db import DB, dumps, loads
 from packages.security import SecurityError, Signer, object_hash, verify_envelope
 
 from .models import CreateCheckout, ProductChange, ReturnRequest, UpdateCheckout
+from .search import rank_products
 
 
 SCHEMA = """
@@ -123,8 +124,7 @@ class MerchantService:
     def search(self, query: str = "", category: str | None = None,
                merchant_id: str | None = None, max_delivered_total: int | None = None,
                limit: int = 10) -> dict:
-        query = query.strip().casefold()
-        direct, reverse = [], []
+        candidates = []
         for row in self.db.all("SELECT data FROM products ORDER BY sku"):
             product = loads(row["data"])
             if category is not None and product["category"] != category:
@@ -134,16 +134,14 @@ class MerchantService:
             view = self.product_view(product)
             if max_delivered_total is not None and view["delivered_total"] > max_delivered_total:
                 continue
-            terms = [product["title_ka"], product["title_en"], *product["tags"]]
-            terms = [term.casefold() for term in terms if term]
-            if not query or any(query in term for term in terms):
-                direct.append(view)
-            elif any(term in query for term in terms):
-                reverse.append(view)
-        # Prefer direct matches: the tea tag "ჩაი" is a substring of "ჩაიდანი".
-        results = direct or reverse
+            candidates.append(product)
+        exact, related = rank_products(candidates, query)
+        results = [self.product_view(p) for p in exact]
         results.sort(key=lambda p: (not p["in_stock"], p["delivered_total"], p["sku"]))
-        return {"results": results[:limit]}
+        suggestions = [self.product_view(p) for p in related if p["stock"] > 0]
+        # Preserve relevance order; the agent compares delivered prices for the chosen matches.
+        return {"results": results[:limit], "related_results": suggestions[:limit],
+                "match_type": "exact" if any(p["in_stock"] for p in results) else "related" if suggestions else "none"}
 
     def quarantined(self, sku: str) -> dict:
         product = self.product(sku)
