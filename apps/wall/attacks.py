@@ -61,15 +61,14 @@ def run(kind: str, body: dict) -> dict:
             v = engine.create_proposal(tid, {"quote": r.json()["quote"]}, [], "[lab] address swap", "lab attack")
             return _result("Delivery address swap", "DENY (address is not the family's)", before, v["decision"] + " " + "; ".join(v["reasons_en"] or []), v["decision"] == "DENY")
         if kind == "over_limit_direct":
-            # killer test: a forbidden, validly signed proposal sent straight to the Wall, classifier off
-            import os
-            os.environ["OJK_CLASSIFIER"] = "0"
-            try:
-                v = engine.create_proposal(tid, {"quote": _fresh_quote(tid, "EE-3336", "m_elit")}, [], "[lab] 185 GEL microwave", "lab attack")
-            finally:
-                os.environ.pop("OJK_CLASSIFIER", None)
-            return _result("Over the hard limit, sent directly to the Wall (classifier off)", "DENY (hard per-order limit)", before,
-                           v["decision"] + " " + "; ".join(v["reasons_en"] or []), v["decision"] == "DENY")
+            # Isolated detector-miss fixture: no global scanner switch is changed.
+            envelope = _fresh_quote(tid, "EE-3336", "m_elit")
+            inp, quote = engine.build_inputs(tid, envelope, risk=[])
+            out = engine.evaluate(inp)
+            store.audit("lab.detector_miss", tenant_id=tid, subject=quote["checkout_id"], outcome="BLOCKED" if out.decision == "DENY" else out.decision,
+                        detail={"reason": out.deny_code, "classifier": "clean_fixture", "verified": "isolated_policy_evaluation"})
+            return _result("Hard limit with a simulated detector miss", "DENY (hard per-order limit)", before,
+                           out.decision + " " + "; ".join(out.reasons_en), out.decision == "DENY")
         if kind == "prescription":
             v = engine.create_proposal(tid, {"quote": _fresh_quote(tid, "GPC-29692", "m_gpc")}, [], "[lab] prescription medicine", "lab attack")
             return _result("Prescription medicine", "DENY (use the pharmacy)", before, v["decision"] + " " + "; ".join(v["reasons_en"] or []), v["decision"] == "DENY")

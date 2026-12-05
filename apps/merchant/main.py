@@ -24,7 +24,7 @@ from .service import MerchantService
 
 
 SEC = ServiceSecrets("merchant")
-CALLERS = {"agent", "wall", "gateway"}
+CALLERS = {"firewall", "wall", "gateway"}
 IdempotencyKey = Annotated[str | None, Header(alias="Idempotency-Key")]
 
 

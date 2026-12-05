@@ -1,4 +1,4 @@
-"""Start all five services (Ctrl+C stops them). Logs go to logs/<service>.log.
+"""Start all six services (Ctrl+C stops them). Logs go to logs/<service>.log.
     python scripts/run_all.py            # start with fresh data (registration starts over every run)
     python scripts/run_all.py --keep     # start and keep the data from the previous run
 """
@@ -15,7 +15,7 @@ ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
 from packages.contracts.config import PORTS  # noqa: E402
 
-ORDER = ["merchant", "payments", "wall", "agent", "gateway"]
+ORDER = ["merchant", "payments", "wall", "firewall", "agent", "gateway"]
 
 
 def busy_ports() -> list[str]:
@@ -41,10 +41,16 @@ def main() -> None:
             f.unlink()
     (ROOT / "logs").mkdir(exist_ok=True)
     env = dict(os.environ, PYTHONPATH=str(ROOT), PYTHONIOENCODING="utf-8")
+    env.setdefault("OJK_ENABLE_LAB", "1")  # explicit local demo launcher; standalone services default to off
+    executable = sys.executable
+    if os.name == "nt":
+        # Avoid the venv launcher child so shutdown controls the actual server process.
+        executable = sys._base_executable
+        env["PYTHONPATH"] = os.pathsep.join((str(ROOT), str(Path(sys.prefix) / "Lib/site-packages")))
     procs = []
     for s in ORDER:
         log = open(ROOT / "logs" / f"{s}.log", "a", encoding="utf-8")
-        p = subprocess.Popen([sys.executable, "-m", "uvicorn", f"apps.{s}.main:app", "--host", "127.0.0.1", "--port", str(PORTS[s])],
+        p = subprocess.Popen([executable, "-m", "uvicorn", f"apps.{s}.main:app", "--host", "127.0.0.1", "--port", str(PORTS[s])],
                              cwd=ROOT, env=env, stdout=log, stderr=subprocess.STDOUT)
         procs.append((s, p))
     deadline = time.time() + 40
@@ -60,7 +66,7 @@ def main() -> None:
     for s, p in procs:
         state = "DOWN (see logs/%s.log)" % s if s in pending else "up"
         print(f"  {s:<9} :{PORTS[s]}  {state}")
-    print("\n  Admin app:  http://localhost:8000/admin\n  User app:   http://localhost:8000/app\n  Lab:        http://localhost:8000/lab\nCtrl+C to stop.", flush=True)
+    print("\n  Admin app:  http://localhost:8000/admin\n  User app:   http://localhost:8000/app\n  Security:   http://localhost:8000/security\n  Lab:        http://localhost:8000/lab\nCtrl+C to stop.", flush=True)
     try:
         while all(p.poll() is None for _, p in procs):
             time.sleep(1)
@@ -75,12 +81,10 @@ def main() -> None:
 
 
 def stop_tree(p: subprocess.Popen) -> None:
-    """On Windows the venv python.exe is a launcher that starts the real interpreter as a child, so
-    terminating only the launcher leaves the server running. Stop the whole tree."""
-    if os.name == "nt":
-        subprocess.run(["taskkill", "/T", "/F", "/PID", str(p.pid)], capture_output=True)
-    else:
+    """Servers are direct interpreter children (no venv launcher or reload worker)."""
+    if p.poll() is None:
         p.terminate()
+        p.wait(timeout=10)
 
 
 if __name__ == "__main__":

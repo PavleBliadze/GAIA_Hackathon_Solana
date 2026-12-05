@@ -13,6 +13,7 @@ from apps.wall.store import audit, db, dumps, loads, new_id, notify, now
 from packages.contracts.config import ServiceSecrets, public_keys
 from packages.contracts.svc import ServiceClient
 from packages.security import SecurityError, Signer, object_hash, verify_envelope
+from packages.security.privacy import redact
 
 SEC = ServiceSecrets("wall")
 merchant = ServiceClient(SEC, "merchant")
@@ -89,6 +90,8 @@ def risk_for(quote: dict) -> tuple[list[str], list[dict]]:
             if r.status_code == 200:
                 d = r.json()
                 txt = (d.get("description") or "") + "\n" + "\n".join(d.get("reviews") or [])
+            else:
+                raise ValueError("quarantine source unavailable")
             s = screen(txt)
         except Exception:  # noqa: BLE001
             s = {"flags": ["screen_unavailable"], "classifier": "unavailable"}
@@ -99,6 +102,8 @@ def risk_for(quote: dict) -> tuple[list[str], list[dict]]:
             if f not in flags:
                 flags.append(f)
         detail.append({"sku": ln["sku"], **s})
+        audit("security.screen", tenant_id=quote.get("buyer_ref"), subject=quote.get("checkout_id"),
+              outcome="REVIEW" if s["flags"] else "CHECKED", detail={"flags": s["flags"], "classifier": s["classifier"], "rules_version": s.get("rules_version", "rules-2")})
     return flags, detail
 
 
@@ -206,6 +211,7 @@ def _record_outcome(pid: str, out: Outcome, risk_detail: list | None = None) -> 
 # ------------------------------------------------------------------ create (agent) — status starts at shopper confirmation
 
 def create_proposal(tenant_id: str, primary: dict, alternatives: list[dict], shopper_words: str, agent_note: str) -> dict:
+    shopper_words, agent_note = redact(shopper_words)[0], redact(agent_note)[0]
     if len(alternatives) > 2:
         alternatives = alternatives[:2]
     inp, q = build_inputs(tenant_id, primary["quote"], risk=[])
@@ -235,7 +241,7 @@ def create_proposal(tenant_id: str, primary: dict, alternatives: list[dict], sho
             authority_hash(tenant_id, q) if q else None, q["expires_at"] if q else now(), now(), now())
     audit("proposal.created", tenant_id=tenant_id, actor="agent", subject=pid, outcome=out.decision,
           detail={"total": q and q["total"], "merchant": q and q["merchant_id"], "checks": [c.as_dict() for c in out.checks],
-                  "alternatives": len(alt_docs), "risk": risk})
+                  "alternatives": len(alt_docs), "risk": risk, "reason": out.deny_code, "checkout_id": q and q["checkout_id"]})
     if out.decision == "DENY":
         notify(m["payer"]["user_id"], tenant_id, "blocked", "Wall-მა შეკვეთა დაბლოკა (დეტალები აპში)",
                "The Wall blocked a purchase attempt (details in app)", "/admin")
@@ -369,7 +375,7 @@ def shopper_respond_suggestion(pid: str, sess: dict, action: str, auth_hash: str
 
 
 def cancel(pid: str, actor: str, tenant_id: str) -> dict:
-    with LOCK:
+    with LOCK, db.tx() as c:
         p = get(pid)
         if p["tenant_id"] != tenant_id:
             raise WallError("not_your_proposal", "Not yours", 403)
@@ -380,16 +386,16 @@ def cancel(pid: str, actor: str, tenant_id: str) -> dict:
         if p["status"] in ("PAYMENT_PENDING", "BANK_AUTH", "UNKNOWN"):
             op = db.one("SELECT * FROM operations WHERE operation_id=?", p["operation_id"])
             if op and not op["claimed"]:
-                with db.tx() as c:
-                    c.execute("UPDATE operations SET status='CANCELED_BEFORE_DISPATCH', updated_at=? WHERE operation_id=?", (now(), op["operation_id"]))
-                    _release(c, op)
-                    c.execute("UPDATE proposals SET status='CANCELED', updated_at=? WHERE proposal_id=?", (now(), pid))
+                c.execute("UPDATE operations SET status='CANCELED_BEFORE_DISPATCH', updated_at=? WHERE operation_id=?", (now(), op["operation_id"]))
+                _release(c, op)
+                c.execute("UPDATE proposals SET status='CANCELED', updated_at=? WHERE proposal_id=?", (now(), pid))
                 audit("proposal.canceled", tenant_id=tenant_id, actor=actor, subject=pid, outcome="released before dispatch")
                 return view(get(pid))
             audit("proposal.cancel_requested", tenant_id=tenant_id, actor=actor, subject=pid,
                   outcome="already dispatched — cannot stop; reconciling (use return after delivery)")
-            raise WallError("already_dispatched", "Payment was already sent to the bank; it cannot be stopped. A return is possible after delivery.")
-        raise WallError("bad_state", f"Proposal is {p['status']}")
+        else:
+            raise WallError("bad_state", f"Proposal is {p['status']}")
+    raise WallError("already_dispatched", "The payment claim already began; cancellation cannot guarantee prevention. Use the authorized return flow after payment.")
 
 
 # ------------------------------------------------------------------ payer actions
@@ -468,7 +474,29 @@ def authorize(pid: str, decision: str, mode: str, standing_entries: list[str] | 
         "revision_hash": rh, "merchant_id": q["merchant_id"], "flitt_merchant_id": q["flitt_merchant_id"],
         "amount": q["total"], "currency": q["currency"], "description": f"Ojakhi sandbox order {q['checkout_id']}",
         "expires_at": now() + 900, "nonce": secrets.token_hex(12)})
+    snapshot_version = m["mandate_version"]
+    inp, _ = build_inputs(p["tenant_id"], _active(p)["quote"], exclude_proposal=pid)
     with db.tx() as c:
+        current = get(pid)
+        if current["operation_id"] or current["status"] not in ACTIVE_STATES:
+            return view(current)
+        m = store.mandate(p["tenant_id"])
+        if m["mandate_version"] != snapshot_version:
+            raise WallError("authority_mismatch", "Policy changed; confirm the current request.")
+        cur_hash = authority_hash(p["tenant_id"], q)
+        if object_hash(_active(current)["quote"]["payload"]) != rh or current["shopper_confirmed"] != cur_hash:
+            raise WallError("authority_mismatch", "The request or policy changed; confirm the current revision.")
+        inp.mandate = m
+        inp.now = now()
+        inp.period_spent = store.spent(p["tenant_id"], store.period_key(m["policy"]["hard_period"]))
+        inp.auto_spent_today = store.auto_spent_today(p["tenant_id"], store.day_key())
+        inp.standing_last_use = {e["entry_id"]: store.standing_last_use(p["tenant_id"], e["entry_id"]) for e in m.get("standing_list", [])}
+        inp.duplicate_active = bool(db.one("SELECT 1 FROM operations WHERE tenant_id=? AND revision_hash=? AND proposal_id!=? AND status NOT IN ('DECLINED','EXPIRED','FAILED','CANCELED_BEFORE_DISPATCH')", p["tenant_id"], rh, pid))
+        fresh = evaluate(inp)
+        if fresh.decision == "DENY" or (decision == "AUTO" and fresh.decision != "AUTO") or (decision == "ASK" and current["payer_approved"] != cur_hash):
+            _save(pid, status="DENIED" if fresh.decision == "DENY" else "AWAITING_PAYER_APPROVAL", payer_approved=None)
+            audit("wall.reserve_refused", tenant_id=p["tenant_id"], subject=pid, outcome="DENY" if fresh.decision == "DENY" else "ASK", detail={"reason": "authority_recheck"})
+            return view(get(pid))
         # re-check hard limits inside the write transaction (concurrency): no budget can be exceeded
         spent = c.execute("""SELECT COALESCE(SUM(CASE entry WHEN 'reserve' THEN amount WHEN 'release' THEN -amount
                              WHEN 'refund_credit' THEN -amount ELSE 0 END),0) FROM ledger WHERE tenant_id=? AND period_key=?""",
@@ -486,9 +514,9 @@ def authorize(pid: str, decision: str, mode: str, standing_entries: list[str] | 
             c.execute("INSERT INTO standing_usage(tenant_id,entry_id,operation_id,at) VALUES(?,?,?,?)", (p["tenant_id"], e, op_id, now()))
         c.execute("INSERT INTO outbox(kind,ref,payload,created_at) VALUES(?,?,?,?)", ("payment_grant", op_id, dumps({"grant": grant}), now()))
         c.execute("UPDATE proposals SET status='PAYMENT_PENDING', operation_id=?, updated_at=? WHERE proposal_id=?", (op_id, now(), pid))
-    audit("wall.reserved_and_granted", tenant_id=p["tenant_id"], subject=pid, outcome=decision,
-          detail={"operation_id": op_id, "amount": q["total"], "mode": mode, "period": pkey, "grant_kid": grant["kid"],
-                  "revision_hash": rh[:16]})
+        audit("wall.reserved_and_granted", tenant_id=p["tenant_id"], subject=pid, outcome=decision,
+              detail={"operation_id": op_id, "amount": q["total"], "mode": mode, "period": pkey, "grant_kid": grant["kid"],
+                      "revision_hash": rh[:16]})
     kick()
     return view(get(pid))
 
@@ -504,47 +532,65 @@ def _release(c, op: dict) -> None:
 # ------------------------------------------------------------------ claim (payments → Wall, right before calling Flitt)
 
 def claim(op_id: str, revision_hash: str) -> dict:
-    with LOCK:
+    # One SQL serialization point for pause, consent, cancel, policy and single-use claim.
+    with LOCK, db.tx() as c:
         op = db.one("SELECT * FROM operations WHERE operation_id=?", op_id)
+        def refuse(reason):
+            audit("wall.claim", tenant_id=op["tenant_id"] if op else None, actor="payments", subject=op_id, outcome="BLOCKED", detail={"reason": reason})
+            return {"ok": False, "reason": reason}
         if not op:
-            return {"ok": False, "reason": "unknown_operation"}
-        if op["claimed"]:
-            return {"ok": True, "reason": "already_claimed"}
-        if op["status"] == "CANCELED_BEFORE_DISPATCH":
-            return {"ok": False, "reason": "canceled"}
+            return refuse("unknown_operation")
         if op["revision_hash"] != revision_hash:
-            return {"ok": False, "reason": "revision_mismatch"}
+            return refuse("revision_mismatch")
+        if op["claimed"]:
+            return refuse("already_claimed")
+        if op["status"] != "RESERVED":
+            return refuse("not_reserved")
         m = store.mandate(op["tenant_id"])
-        reason = None
-        if m.get("paused"):
-            reason = "paused"
-        elif op["kind"] == "charge":
+        reason = "paused" if not m or m.get("paused") else None
+        if m and (op["period_key"] != store.period_key(m["policy"]["hard_period"]) or op["day_key"] != store.day_key()):
+            reason = "budget_period_changed"
+        grant = loads(op["grant_doc"])["payload"]
+        if grant.get("expires_at", 0) <= now():
+            reason = "grant_expired"
+        if not reason and op["kind"] == "charge":
             p = get(op["proposal_id"])
             q = _active(p)["quote"]["payload"]
-            live = live_session(q["checkout_id"])
-            if not live or live.get("revision") != q["revision"] or live.get("status") != "ready_for_payment":
-                reason = "stale_revision"
+            current_hash = authority_hash(op["tenant_id"], q)
+            if p["status"] != "PAYMENT_PENDING" or object_hash(q) != revision_hash:
+                reason = "request_changed"
+            elif p["shopper_confirmed"] != current_hash or (op["decision"] == "ASK" and p["payer_approved"] != current_hash):
+                reason = "authority_changed"
+            else:
+                inp, _ = build_inputs(op["tenant_id"], _active(p)["quote"], exclude_proposal=p["proposal_id"])
+                inp.period_spent -= op["amount"]  # own reservation is already in the ledger
+                if op["decision"] == "AUTO":
+                    inp.auto_spent_today -= op["amount"]
+                inp.standing_last_use = {row["entry_id"]: row["at"] for row in db.all(
+                    "SELECT entry_id,MAX(at) at FROM standing_usage WHERE tenant_id=? AND operation_id!=? AND released=0 GROUP BY entry_id",
+                    op["tenant_id"], op_id)}
+                out = evaluate(inp)
+                if out.decision == "DENY" or (op["decision"] == "AUTO" and out.decision != "AUTO"):
+                    reason = out.deny_code or "automatic_authority_changed"
         if reason:
-            with db.tx() as c:
-                c.execute("UPDATE operations SET status='CANCELED_BEFORE_DISPATCH', reason=?, updated_at=? WHERE operation_id=?", (reason, now(), op_id))
-                _release(c, op)
-                if op["proposal_id"]:
-                    c.execute("UPDATE proposals SET status='CANCELED', updated_at=? WHERE proposal_id=?", (now(), op["proposal_id"]))
-            audit("wall.claim", tenant_id=op["tenant_id"], actor="payments", subject=op_id, outcome="refused", detail={"reason": reason})
+            c.execute("UPDATE operations SET status='CANCELED_BEFORE_DISPATCH', reason=?, updated_at=? WHERE operation_id=?", (reason, now(), op_id))
+            _release(c, op)
+            if op["proposal_id"]:
+                c.execute("UPDATE proposals SET status='CANCELED', updated_at=? WHERE proposal_id=?", (now(), op["proposal_id"]))
+            audit("wall.claim", tenant_id=op["tenant_id"], actor="payments", subject=op_id, outcome="BLOCKED", detail={"reason": reason})
             return {"ok": False, "reason": reason}
-        db.exec("UPDATE operations SET claimed=1, updated_at=? WHERE operation_id=?", now(), op_id)
-        audit("wall.claim", tenant_id=op["tenant_id"], actor="payments", subject=op_id, outcome="ok",
-              detail={"rechecked": ["pause", "revocation", "current revision"]})
+        c.execute("UPDATE operations SET claimed=1, updated_at=? WHERE operation_id=? AND claimed=0", (now(), op_id))
+        audit("wall.claim", tenant_id=op["tenant_id"], actor="payments", subject=op_id, outcome="CLAIMED",
+              detail={"rechecked": ["pause", "current policy", "exact consent", "signature", "expiry", "budgets", "revision"], "proposal_id": op["proposal_id"]})
         return {"ok": True, "reason": None}
 
 
 # ------------------------------------------------------------------ payment events (payments → Wall)
 
 def on_event(ev: dict) -> dict:
-    with LOCK:
-        try:
-            db.exec("INSERT INTO events_seen(event_id, at) VALUES(?,?)", ev["event_id"], now())
-        except Exception:  # noqa: BLE001 — duplicate delivery
+    with LOCK, db.tx() as c:
+        inserted = db.exec("INSERT OR IGNORE INTO events_seen(event_id, at) VALUES(?,?)", ev["event_id"], now())
+        if not inserted.rowcount:
             return {"ok": True, "duplicate": True}
         kind, st = ev.get("kind"), ev.get("status")
         if kind == "enrollment":
@@ -552,7 +598,7 @@ def on_event(ev: dict) -> dict:
                   detail={"card_mask": ev.get("card_mask")})
             return {"ok": True}
         if kind == "refund":
-            return _on_refund_event(ev)
+            return _on_refund_event(ev, c)
         op = db.one("SELECT * FROM operations WHERE operation_id=?", ev.get("operation_id"))
         if not op:
             audit("payments.event_unknown_op", actor="payments", subject=ev.get("operation_id"), outcome="ignored", detail=ev)
@@ -570,21 +616,20 @@ def on_event(ev: dict) -> dict:
         if ev.get("checkout_url"):
             updates["checkout_url"] = ev["checkout_url"]
         pid = op["proposal_id"]
-        with db.tx() as c:
-            c.execute(f"UPDATE operations SET {', '.join(k + '=?' for k in updates)} WHERE operation_id=?", (*updates.values(), op["operation_id"]))
-            if st == "PAID":
-                if not ev.get("verified") or ev.get("amount") != op["amount"] or ev.get("currency") != "GEL":
-                    c.execute("UPDATE operations SET status='UNKNOWN', reason='unverified or mismatched PAID event' WHERE operation_id=?", (op["operation_id"],))
-                    st = "UNKNOWN"
-                else:
-                    c.execute("INSERT OR IGNORE INTO ledger(tenant_id,operation_id,entry,amount,auto,period_key,day_key,at) VALUES(?,?,?,?,?,?,?,?)",
-                              (op["tenant_id"], op["operation_id"], "capture", op["amount"], int(op["decision"] == "AUTO"), op["period_key"], op["day_key"], now()))
-            if st in ("DECLINED", "EXPIRED", "FAILED", "CANCELED_BEFORE_DISPATCH"):
-                _release(c, op)
-            pstat = {"PAID": "PAID", "DECLINED": "DECLINED", "EXPIRED": "EXPIRED", "FAILED": "DECLINED", "UNKNOWN": "UNKNOWN",
-                     "CANCELED_BEFORE_DISPATCH": "CANCELED", "AWAITING_PAYER": "BANK_AUTH", "PROCESSING": "PAYMENT_PENDING"}.get(st)
-            if pid and pstat:
-                c.execute("UPDATE proposals SET status=?, updated_at=? WHERE proposal_id=?", (pstat, now(), pid))
+        c.execute(f"UPDATE operations SET {', '.join(k + '=?' for k in updates)} WHERE operation_id=?", (*updates.values(), op["operation_id"]))
+        if st == "PAID":
+            if not ev.get("verified") or ev.get("amount") != op["amount"] or ev.get("currency") != "GEL":
+                c.execute("UPDATE operations SET status='UNKNOWN', reason='unverified or mismatched PAID event' WHERE operation_id=?", (op["operation_id"],))
+                st = "UNKNOWN"
+            else:
+                c.execute("INSERT OR IGNORE INTO ledger(tenant_id,operation_id,entry,amount,auto,period_key,day_key,at) VALUES(?,?,?,?,?,?,?,?)",
+                          (op["tenant_id"], op["operation_id"], "capture", op["amount"], int(op["decision"] == "AUTO"), op["period_key"], op["day_key"], now()))
+        if st in ("DECLINED", "EXPIRED", "FAILED", "CANCELED_BEFORE_DISPATCH"):
+            _release(c, op)
+        pstat = {"PAID": "PAID", "DECLINED": "DECLINED", "EXPIRED": "EXPIRED", "FAILED": "DECLINED", "UNKNOWN": "UNKNOWN",
+                 "CANCELED_BEFORE_DISPATCH": "CANCELED", "AWAITING_PAYER": "BANK_AUTH", "PROCESSING": "PAYMENT_PENDING"}.get(st)
+        if pid and pstat:
+            c.execute("UPDATE proposals SET status=?, updated_at=? WHERE proposal_id=?", (pstat, now(), pid))
         audit("payments.event", tenant_id=op["tenant_id"], actor="payments", subject=op["operation_id"], outcome=st,
               detail={"verified": ev.get("verified"), "provider": prov, "amount": ev.get("amount")})
         m = store.mandate(op["tenant_id"])
@@ -667,21 +712,27 @@ def open_return(tenant_id: str, pid: str, reason_code: str, words: str) -> dict:
         return view(get(pid))
 
 
-def _on_refund_event(ev: dict) -> dict:
+def _on_refund_event(ev: dict, c) -> dict:
     ret = db.one("SELECT * FROM returns WHERE refund_id=?", ev.get("refund_id"))
     if not ret:
         return {"ok": True}
     st = ev["status"]
-    with db.tx() as c:
-        c.execute("UPDATE returns SET status=?, updated_at=? WHERE case_id=?", (st, now(), ret["case_id"]))
-        if st == "REFUNDED" and ev.get("verified"):
-            op = c.execute("SELECT * FROM operations WHERE operation_id=?", (ev["operation_id"],)).fetchone()
-            # budget restored only after verified reversal, credited to the ORIGINAL period
-            c.execute("INSERT OR IGNORE INTO ledger(tenant_id,operation_id,entry,amount,auto,period_key,day_key,at) VALUES(?,?,?,?,?,?,?,?)",
-                      (op["tenant_id"], op["operation_id"], "refund_credit", ret["amount"], 0, op["period_key"], op["day_key"], now()))
-            c.execute("UPDATE proposals SET status='REFUNDED', updated_at=? WHERE proposal_id=?", (now(), ret["proposal_id"]))
-        elif st == "REFUND_FAILED":
-            c.execute("UPDATE proposals SET status='PAID', updated_at=? WHERE proposal_id=?", (now(), ret["proposal_id"]))
+    if ret["status"] == "REFUNDED":
+        return {"ok": True, "duplicate_status": True}
+    expected_op = get(ret["proposal_id"])["operation_id"]
+    if st == "REFUNDED" and (not ev.get("verified") or ev.get("amount") != ret["amount"] or ev.get("currency") != "GEL" or ev.get("operation_id") != expected_op):
+        audit("payments.refund_event", tenant_id=ret["tenant_id"], actor="payments", subject=ret["refund_id"], outcome="UNKNOWN",
+              detail={"reason": "refund_verification_mismatch"})
+        return {"ok": True, "ignored": True}
+    c.execute("UPDATE returns SET status=?, updated_at=? WHERE case_id=?", (st, now(), ret["case_id"]))
+    if st == "REFUNDED" and ev.get("verified"):
+        op = c.execute("SELECT * FROM operations WHERE operation_id=?", (ev["operation_id"],)).fetchone()
+        # budget restored only after verified reversal, credited to the ORIGINAL period
+        c.execute("INSERT OR IGNORE INTO ledger(tenant_id,operation_id,entry,amount,auto,period_key,day_key,at) VALUES(?,?,?,?,?,?,?,?)",
+                  (op["tenant_id"], op["operation_id"], "refund_credit", ret["amount"], 0, op["period_key"], op["day_key"], now()))
+        c.execute("UPDATE proposals SET status='REFUNDED', updated_at=? WHERE proposal_id=?", (now(), ret["proposal_id"]))
+    elif st == "REFUND_FAILED":
+        c.execute("UPDATE proposals SET status='PAID', updated_at=? WHERE proposal_id=?", (now(), ret["proposal_id"]))
     audit("payments.refund_event", tenant_id=ret["tenant_id"], actor="payments", subject=ret["refund_id"], outcome=st,
           detail={"verified": ev.get("verified"), "provider": ev.get("provider")})
     if st == "REFUNDED":

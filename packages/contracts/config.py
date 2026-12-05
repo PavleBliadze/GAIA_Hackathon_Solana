@@ -11,9 +11,9 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
 SECRETS = ROOT / "secrets"
-DATA = ROOT / "data"
+DATA = Path(os.environ.get("OJAKHI_DATA_DIR") or ROOT / "data")
 
-PORTS = {"gateway": 8000, "agent": 8101, "merchant": 8102, "wall": 8103, "payments": 8104}
+PORTS = {"gateway": 8000, "agent": 8101, "merchant": 8102, "wall": 8103, "payments": 8104, "firewall": 8105}
 
 # Flitt public sandbox test merchant (documented by Flitt; not a secret). Payments refuses any other.
 FLITT_SANDBOX_MERCHANT_ID = 1549901

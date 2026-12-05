@@ -76,7 +76,7 @@ def test_family_filters_before_result_limit(monkeypatch):
     monkeypatch.setattr(tools, "mcp_call", catalog)
     result = asyncio.run(tools.t_search_catalog(context(), "ჩაიდანი"))
     assert [p["sku"] for p in result["results"]] == ["valid"]
-    assert catalog.call_args.args[1]["limit"] == 100
+    assert catalog.call_args.args[2]["limit"] == 100
 
 
 def test_related_results_and_inventory_respect_family_permissions(monkeypatch):

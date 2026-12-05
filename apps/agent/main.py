@@ -10,7 +10,8 @@ from fastapi.responses import HTMLResponse, JSONResponse, RedirectResponse, Resp
 from pydantic import BaseModel, ConfigDict, Field
 
 from apps.agent import llm, speech
-from apps.agent.tools import SEC, Ctx, ToolError, t_propose_purchase, wall
+from apps.agent.tools import SEC, Ctx, ToolError, t_propose_purchase, wall, broker
+from packages.security.privacy import project, redact
 from packages.contracts.config import env
 from packages.contracts.svc import service_guard
 
@@ -66,11 +67,20 @@ class ChatIn(BaseModel):
 async def chat(body: ChatIn, s: dict = Depends(shopper)):
     ctx = Ctx(s["cookie"])
     try:
-        return await llm.chat(s["user_id"], ctx, body.text)
+        checked = await broker.arequest("POST", "/internal/input", json={"text": body.text}, headers=ctx.headers())
+        if checked.status_code != 200:
+            raise ToolError("input_check_unavailable")
+        value = checked.json()
+        if value["redacted"]:
+            return {"reply": "პირადი მონაცემები საუბარში არ შეიყვანოთ. აქ დაწერეთ მხოლოდ სასურველი პროდუქტი.", "events": [], "trace_id": ctx.trace_id}
+        if value["signals"]:
+            return {"reply": "თუ ვინმე თანხის გადარიცხვას ან ბარათის კოდს გთხოვთ, ჯერ ბარათის მფლობელს გადაამოწმებინეთ. მას გაფრთხილება გავუგზავნე. რომელი პროდუქტის ყიდვა გსურთ?", "events": [], "trace_id": ctx.trace_id}
+        result = await llm.chat(s["user_id"], ctx, value["text"])
+        return {**project(result), "trace_id": ctx.trace_id}
     except ToolError as e:
-        return JSONResponse({"reply": "ბოდიში, სისტემა ახლა ვერ პასუხობს. სცადეთ ცოტა ხანში.", "events": [], "error": str(e)[:200]})
+        return JSONResponse({"reply": "ბოდიში, სისტემა ახლა ვერ პასუხობს. სცადეთ ცოტა ხანში.", "events": [], "error": "security_check_unavailable"})
     except Exception as e:  # noqa: BLE001
-        return JSONResponse({"reply": "ბოდიში, რაღაც შეფერხდა. სცადეთ თავიდან.", "events": [], "error": f"{type(e).__name__}: {str(e)[:200]}"})
+        return JSONResponse({"reply": "ბოდიში, რაღაც შეფერხდა. სცადეთ თავიდან.", "events": [], "error": "service_unavailable"})
 
 
 class ChooseIn(BaseModel):

@@ -11,6 +11,8 @@ from zoneinfo import ZoneInfo
 
 from packages.contracts.config import FIXTURES, ROOT, SECRETS, db_path
 from packages.contracts.db import DB, dumps, loads
+from apps.wall import vault
+from packages.security.privacy import project
 
 TBILISI = ZoneInfo("Asia/Tbilisi")
 
@@ -103,7 +105,7 @@ def pw_check(pw: str, stored: str) -> bool:
 def audit(kind: str, *, tenant_id: str | None = None, actor: str = "wall", subject: str | None = None,
           outcome: str | None = None, detail: dict | None = None) -> None:
     db.exec("INSERT INTO audit(at,tenant_id,actor,kind,subject,outcome,detail) VALUES(?,?,?,?,?,?,?)",
-            now(), tenant_id, actor, kind, subject, outcome, dumps(detail or {}))
+            now(), tenant_id, actor, kind, subject, outcome, dumps(project(detail or {})))
 
 
 def notify(user_id: str, tenant_id: str, kind: str, text_ka: str, text_en: str, link: str | None = None) -> None:
@@ -117,7 +119,7 @@ def mandate(tenant_id: str) -> dict | None:
     r = db.one("SELECT * FROM mandates WHERE tenant_id=?", tenant_id)
     if not r:
         return None
-    d = loads(r["doc"])
+    d = vault.open_doc(r["doc"], tenant_id)
     d["paused"] = bool(r["paused"])
     d["mandate_version"] = r["version"]
     return d
@@ -125,7 +127,7 @@ def mandate(tenant_id: str) -> dict | None:
 
 def save_mandate(tenant_id: str, doc: dict) -> None:
     doc = {k: v for k, v in doc.items() if k not in ("paused", "mandate_version")}
-    db.exec("UPDATE mandates SET doc=?, version=version+1, updated_at=? WHERE tenant_id=?", dumps(doc), now(), tenant_id)
+    db.exec("UPDATE mandates SET doc=?, version=version+1, updated_at=? WHERE tenant_id=?", vault.seal(doc, tenant_id), now(), tenant_id)
 
 
 def set_paused(tenant_id: str, paused: bool) -> None:
@@ -172,7 +174,7 @@ def seed() -> None:
     with db.tx() as c:
         for t in personas["tenants"]:
             c.execute("INSERT INTO mandates(tenant_id,persona,doc,version,paused,updated_at) VALUES(?,?,?,?,?,?)",
-                      (t["tenant_id"], t["persona"], dumps(t), 1, 0, now()))
+                      (t["tenant_id"], t["persona"], vault.seal(t, t["tenant_id"]), 1, 0, now()))
             for role in ("shopper", "payer"):
                 u = t[role]
                 c.execute("INSERT INTO users VALUES(?,?,?,?,?,?)",
@@ -181,3 +183,12 @@ def seed() -> None:
         c.execute("INSERT INTO users VALUES(?,?,?,?,?,?)",
                   ("lab", None, "operator", "ლაბორატორია", "Lab operator", pw_hash(accounts["lab"], secrets.token_hex(8))))
     audit("seed", detail={"tenants": [t["tenant_id"] for t in personas["tenants"]]}, outcome="ok")
+    ensure_observer()
+
+
+def ensure_observer() -> None:
+    db.exec("INSERT OR IGNORE INTO lab_state(k,v) VALUES('audit_epoch',?)", secrets.token_hex(12))
+    if not db.one("SELECT 1 FROM users WHERE user_id='security'"):
+        accounts = json.loads((SECRETS / "accounts.json").read_text(encoding="utf-8"))
+        db.exec("INSERT INTO users VALUES(?,?,?,?,?,?)", "security", None, "observer", "უსაფრთხოება", "Security observer",
+                pw_hash(accounts["security"], secrets.token_hex(8)))

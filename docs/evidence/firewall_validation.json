@@ -1,0 +1,27 @@
+{
+  "date": "2026-12-06",
+  "branch": "test/agent-firewall",
+  "unit_contract_command": ".venv/Scripts/python.exe -m pytest -q -p no:cacheprovider tests",
+  "unit_contract_result": {
+    "passed": 252,
+    "failed": 0,
+    "new_firewall_tests": 67
+  },
+  "mcp_pin_check": "6 registered tool descriptions/input schemas verified",
+  "integration_command": ".venv/Scripts/python.exe tests/e2e/firewall_flow.py",
+  "integration_evidence": "firewall_integration.json",
+  "concurrency": {
+    "parallel_claim_attempts": 24,
+    "accepted_claims": 1,
+    "cancel_claim_race_cases": 6,
+    "competing_daily_allowance_orders": 2,
+    "authorized_daily_allowance_orders": 1
+  },
+  "scope": "Synthetic local tests and real local HTTP/MCP integration; payment tests use a fake Flitt transport.",
+  "new_live_bank_charge": false,
+  "external_llm_used_in_tests": false,
+  "prompt_guard_installed_or_evaluated": false,
+  "native_human_georgian_review": false,
+  "browser_visual_inspection": "Not performed: browser access host unavailable; HTTP/API and JavaScript checks completed.",
+  "external_implementation_review": "Automatic approval review rejected exporting source to Claude; reviewed locally instead."
+}

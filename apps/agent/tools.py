@@ -6,15 +6,22 @@ import asyncio
 import json
 import secrets
 
-from mcp import ClientSession
-from mcp.client.streamable_http import streamablehttp_client
+from jsonschema import Draft202012Validator
 
 from packages.contracts.config import ServiceSecrets, service_url
 from packages.contracts.svc import ServiceClient
 from packages.security import SERVICE_HEADER, TOKEN_HEADER
 
 SEC = ServiceSecrets("agent")
-wall = ServiceClient(SEC, "wall", timeout=60)
+broker = ServiceClient(SEC, "firewall", timeout=60)
+
+
+class BrokerWallClient(ServiceClient):
+    def request(self, method, path, **kw):
+        return super().request(method, "/wall" + path, **kw)
+
+
+wall = BrokerWallClient(SEC, "firewall", timeout=60)
 
 
 class ToolError(Exception):
@@ -23,19 +30,11 @@ class ToolError(Exception):
 
 # ------------------------------------------------------------------ MCP (merchant)
 
-async def mcp_call(tool: str, args: dict) -> dict:
-    headers = {SERVICE_HEADER: SEC.service, TOKEN_HEADER: SEC.service_token}
-    async with streamablehttp_client(service_url("merchant") + "/mcp/", headers=headers, timeout=20) as (r, w, _):
-        async with ClientSession(r, w) as s:
-            await s.initialize()
-            res = await s.call_tool(tool, args)
-    if res.isError:
-        txt = " ".join(getattr(c, "text", "") for c in res.content)
-        raise ToolError(txt[:300] or "merchant tool error")
-    if res.structuredContent is not None:
-        sc = res.structuredContent
-        return sc["result"] if set(sc) == {"result"} else sc
-    return json.loads(res.content[0].text)
+async def mcp_call(ctx, tool: str, args: dict) -> dict:
+    response = await broker.arequest("POST", "/internal/merchant", json={"tool": tool, "args": args}, headers=ctx.headers())
+    if response.status_code >= 400:
+        raise ToolError("firewall_tool_rejected")
+    return response.json()
 
 
 # ------------------------------------------------------------------ context per request
@@ -45,26 +44,26 @@ class Ctx:
 
     def __init__(self, cookie: str):
         self.cookie = cookie
+        self.trace_id = "tr_" + secrets.token_hex(12)
         self.events: list[dict] = []      # UI events for the shopper screen
         self._rules: dict | None = None
         self.quotes: dict = {}            # sku -> checkout session (created this conversation)
         self.needs_selection = False     # a related offer is not authority to buy a substitute
         self.related_offers: list[dict] = []
 
+    def headers(self):
+        return {"X-Ojakhi-User-Session": self.cookie, "X-Ojakhi-Trace": self.trace_id}
+
     def wall_get(self, path: str) -> dict:
-        r = wall.get(path, headers={"X-Ojakhi-User-Session": self.cookie})
+        r = wall.get(path, headers=self.headers())
         if r.status_code >= 400:
-            raise ToolError(f"wall {r.status_code}: {r.text[:300]}")
+            raise ToolError("control_request_rejected")
         return r.json()
 
     def wall_post(self, path: str, body: dict) -> dict:
-        r = wall.post(path, json=body, headers={"X-Ojakhi-User-Session": self.cookie})
+        r = wall.post(path, json=body, headers=self.headers())
         if r.status_code >= 400:
-            try:
-                d = r.json()["detail"]
-                raise ToolError(f"{d.get('code')}: {d.get('message')}")
-            except (ValueError, KeyError, TypeError):
-                raise ToolError(f"wall {r.status_code}: {r.text[:300]}")
+            raise ToolError("control_request_rejected")
         return r.json()
 
     def rules(self) -> dict:
@@ -96,7 +95,7 @@ async def t_search_catalog(ctx: Ctx, query: str, category: str | None = None, ma
         args["category"] = category
     if max_delivered_total_gel is not None:
         args["max_delivered_total"] = int(round(max_delivered_total_gel * 100))
-    res = await mcp_call("search_catalog", args)
+    res = await mcp_call(ctx, "search_catalog", args)
     items = res.get("results", res) if isinstance(res, dict) else res
     trusted = {s["merchant_id"] for s in rules["trusted_shops"]}
     allowed = set(rules["allowed_categories"])
@@ -107,7 +106,7 @@ async def t_search_catalog(ctx: Ctx, query: str, category: str | None = None, ma
     if not query.strip() or not any(i["in_stock"] for i in eligible):
         if query.strip():
             ctx.needs_selection = True
-            inventory = await mcp_call("search_catalog", {"query": "", "limit": 100})
+            inventory = await mcp_call(ctx, "search_catalog", {"query": "", "limit": 100})
             inventory = inventory.get("results", [])
         else:
             inventory = items
@@ -124,20 +123,20 @@ async def t_search_catalog(ctx: Ctx, query: str, category: str | None = None, ma
 
 
 async def t_get_product(ctx: Ctx, sku: str) -> dict:
-    return _brief(await mcp_call("get_product", {"sku": sku}))
+    return _brief(await mcp_call(ctx, "get_product", {"sku": sku}))
 
 
 async def _quote(ctx: Ctx, sku: str, quantity: int) -> dict:
     key = f"{sku}:{quantity}"
     cs = ctx.quotes.get(key)
     if cs:
-        cur = await mcp_call("get_checkout", {"checkout_id": cs["id"]})
+        cur = await mcp_call(ctx, "get_checkout", {"checkout_id": cs["id"]})
         if cur.get("status") == "ready_for_payment":
             ctx.quotes[key] = cur
             return cur
-    p = await mcp_call("get_product", {"sku": sku})
+    p = await mcp_call(ctx, "get_product", {"sku": sku})
     rules = ctx.rules()
-    cs = await mcp_call("create_checkout", {"merchant_id": p["merchant_id"], "items": [{"sku": sku, "quantity": quantity}],
+    cs = await mcp_call(ctx, "create_checkout", {"merchant_id": p["merchant_id"], "items": [{"sku": sku, "quantity": quantity}],
                                             "buyer_ref": rules["tenant_id"], "address_version": rules["address_version"],
                                             "idempotency_key": "ag-" + secrets.token_hex(8)})
     ctx.quotes[key] = cs
@@ -159,7 +158,7 @@ async def t_compare_options(ctx: Ctx, skus: list[str], quantity: int = 1, note_k
     for s in skus:
         try:
             cs = await _quote(ctx, s, max(1, min(10, quantity)))
-            p = await mcp_call("get_product", {"sku": s})
+            p = await mcp_call(ctx, "get_product", {"sku": s})
             v = _quote_view(cs)
             v.update(image_url=p.get("image_url"), shop=p.get("merchant_name_ka"), attributes=p.get("attributes", {}))
             out.append(v)
@@ -266,16 +265,17 @@ def openai_tools() -> list[dict]:
 
 async def run_tool(ctx: Ctx, name: str, args: dict) -> dict:
     if name not in TOOLS:
-        return {"error": f"unknown tool {name}"}
+        return {"error": "unknown_tool"}
     fn = TOOLS[name][0]
-    allowed = set(TOOLS[name][2])
-    args = {k: v for k, v in (args or {}).items() if k in allowed and v is not None}
+    schema = next(t["function"]["parameters"] for t in openai_tools() if t["function"]["name"] == name)
+    if not Draft202012Validator(schema).is_valid(args):
+        return {"error": "invalid_tool_arguments"}
     try:
         return await fn(ctx, **args)
     except ToolError as e:
         return {"error": str(e)[:300]}
-    except Exception as e:  # noqa: BLE001
-        return {"error": f"{type(e).__name__}: {str(e)[:200]}"}
+    except Exception:  # noqa: BLE001
+        return {"error": "tool_unavailable"}
 
 
 def run_sync(coro):

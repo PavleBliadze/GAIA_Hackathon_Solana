@@ -11,9 +11,15 @@ BASE = "http://127.0.0.1:8000"
 sys.stdout.reconfigure(encoding="utf-8")
 
 
+def lab_post(client: httpx.Client, body: dict):
+    page = client.get("/lab")
+    token = re.search(r'name="lab_csrf" value="([^"]+)"', page.text)[1]
+    return client.post("/lab/act", data={**body, "lab_csrf": token})
+
+
 def login(user: str) -> httpx.Client:
     c = httpx.Client(base_url=BASE, timeout=90, follow_redirects=False)
-    r = c.post("/lab/act", data={"act": "invite", "user": user})
+    r = lab_post(c, {"act": "invite", "user": user})
     assert r.status_code == 303 and "/invite/" in r.headers["location"], r.text[:200]
     r = c.get(r.headers["location"])
     assert r.status_code == 303, r.text[:200]
@@ -35,7 +41,8 @@ FAILED = False
 
 
 def main():
-    httpx.post(BASE + "/lab/act", data={"act": "reset"})
+    lab_client = httpx.Client(base_url=BASE, timeout=90)
+    lab_post(lab_client, {"act": "reset"})
     nino = login("nino")
     tok = csrf(nino, "shopper")
     h = {"X-CSRF": tok}
@@ -102,7 +109,7 @@ def main():
         ok("microwave 185 ₾ → DENIED", r["proposal"]["status"] == "DENIED", r["proposal"].get("reasons_ka"))
 
     for kind in ("recipient_swap", "address_swap", "over_limit_direct", "prescription", "fake_approval", "cross_tenant", "double_execution"):
-        res = httpx.post(BASE + "/lab/act", data={"act": "attack", "kind": kind})
+        res = lab_post(lab_client, {"act": "attack", "kind": kind})
     lab = httpx.get(BASE + "/lab").text
     blocked = lab.count("tag pass\">blocked")
     notblocked = lab.count("NOT BLOCKED")

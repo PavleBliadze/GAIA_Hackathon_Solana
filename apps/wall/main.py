@@ -31,6 +31,8 @@ TPL.filters["dt"] = lambda t: store.datetime.fromtimestamp(t, store.TBILISI).str
 async def lifespan(app):
     if not db.one("SELECT 1 FROM users LIMIT 1"):
         store.seed()
+    store.vault.migrate(db)
+    store.ensure_observer()
     engine.start_worker()
     yield
 
@@ -38,7 +40,9 @@ async def lifespan(app):
 app = FastAPI(title="Ojakhi Wall", lifespan=lifespan)
 from apps.wall import admin as _admin  # noqa: E402
 app.include_router(_admin.router)
-from_agent = service_guard(SEC, {"agent"})
+from apps.wall import security_ui as _security_ui
+app.include_router(_security_ui.router)
+from_agent = service_guard(SEC, {"firewall"})
 from_payments = service_guard(SEC, {"payments"})
 from_gateway = service_guard(SEC, {"gateway"})
 
@@ -62,7 +66,7 @@ def health():
 
 
 # =================================================================== login / sessions
-HOME = {"shopper": "/app", "payer": "/admin", "operator": "/console"}
+HOME = {"shopper": "/app", "payer": "/admin", "operator": "/console", "observer": "/security"}
 
 
 @app.get("/login", response_class=HTMLResponse)

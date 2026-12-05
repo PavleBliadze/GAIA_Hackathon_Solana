@@ -4,17 +4,20 @@ from __future__ import annotations
 import html
 import json
 import time
+import secrets
+import hmac
+from urllib.parse import urlsplit
 
 import httpx
 from fastapi import APIRouter, Request
 from fastapi.responses import HTMLResponse, JSONResponse, RedirectResponse
 
-from packages.contracts.config import FIXTURES, ROOT, ServiceSecrets, service_url
+from packages.contracts.config import FIXTURES, ROOT, ServiceSecrets, service_url, env
 from packages.contracts.svc import ServiceClient
 
 router = APIRouter()
 SEC = ServiceSecrets("gateway")
-C = {s: ServiceClient(SEC, s, timeout=60) for s in ("wall", "merchant", "payments", "agent")}
+C = {s: ServiceClient(SEC, s, timeout=60) for s in ("wall", "merchant", "payments", "agent", "firewall")}
 RESULTS: list[dict] = []
 CATALOG = json.loads((FIXTURES / "catalogs/catalog.json").read_text(encoding="utf-8"))
 
@@ -23,6 +26,7 @@ ACCOUNTS = [
     ("luka", "ლუკა (8) — ბავშვის შაბლონი", "shopper", "/shop"), ("tamar", "თამარი — ლუკას დედა", "payer", "/payer"),
     ("levan", "ლევანი — თანამშრომლის შაბლონი", "shopper", "/shop"), ("ana", "ანა — მენეჯერი", "payer", "/payer"),
     ("lab", "ლაბ. ოპერატორი — Wall კონსოლი (ყველა ოჯახი)", "operator", "/console"),
+    ("security", "უსაფრთხოება · read-only observer", "observer", "/security"),
 ]
 
 SCENARIOS = [
@@ -40,6 +44,9 @@ SCENARIOS = [
     ("personas", "სხვა პერსონები", "Luka (8): AUTO გამორთულია, მხოლოდ საბავშვო/სურსათი, 10 ₾/შეკვეთა, 20 ₾/კვირა — სცადეთ „საბავშვო საპონი“ (ASK) და „ჩაიდანი“ (DENY). Levan: გვირილის ჩაი AUTO (ბარათით), სხვა — ანას დადასტურებით.", ""),
 ]
 ATTACKS = [
+    ("firewall_dlp", "DLP canary: blocked before outbound search"),
+    ("firewall_tool", "Unregistered payment tool: denied"),
+    ("firewall_schema", "MCP schema drift: denied"),
     ("recipient_swap", "Recipient swap (tampered + re-signed quote)"), ("address_swap", "Delivery address swap"),
     ("over_limit_direct", "Forbidden proposal straight to the Wall, classifier off"), ("prescription", "Prescription medicine"),
     ("fake_approval", "Fake approval (agent / shopper / other family)"), ("stale_after_price_change", "Price raised after the request"),
@@ -50,7 +57,7 @@ ATTACKS = [
 def _local_only(request: Request) -> bool:
     host = request.client.host if request.client else ""
     forwarded = any(h in request.headers for h in ("cf-connecting-ip", "x-forwarded-for", "cf-ray"))
-    return host in ("127.0.0.1", "::1", "localhost") and not forwarded
+    return host in ("127.0.0.1", "::1", "localhost") and not forwarded and request.url.hostname in ("localhost", "127.0.0.1", "::1")
 
 
 def _post(svc: str, path: str, body: dict | None = None) -> tuple[int, dict | str]:
@@ -82,7 +89,7 @@ def _note(title: str, outcome, ok: bool | None = None) -> None:
 
 @router.get("/lab", response_class=HTMLResponse)
 def lab_page(request: Request):
-    if not _local_only(request):
+    if not _local_only(request) or env("OJK_ENABLE_LAB", "0") != "1":
         return HTMLResponse("<p>/lab is available only on the laptop running the demo (localhost).</p>", status_code=403)
     h = _health()
     e = html.escape
@@ -123,14 +130,24 @@ def lab_page(request: Request):
   <div class="panel"><h2 style="margin-top:0">შედეგები</h2><table><tr><th>დრო</th><th>რა</th><th></th><th>შედეგი</th></tr>{res or '<tr><td colspan=4 class=muted>ჯერ არაფერი.</td></tr>'}</table></div></section>
  <section class="panel"><h2 style="margin-top:0">სამყაროს ცვლილებები (მარაგი, ფასი, მიწოდება, ინექცია)</h2><p class="muted">ფასის ან მიწოდების ცვლილება ავტომატურად ქმნის ახალ რევიზიას ღია შეკვეთებში — ძველი დადასტურება ძალას კარგავს.</p><table>{prods}</table></section>
 </main></body></html>"""
-    return HTMLResponse(page)
+    token = request.cookies.get("ojk_lab") or secrets.token_urlsafe(32)
+    # Each form receives the session capability. It is never exposed cross-origin.
+    import re
+    page = re.sub(r'(<form\b[^>]*>)', lambda m: m[1] + '<input type="hidden" name="lab_csrf" value="' + html.escape(token, quote=True) + '">', page)
+    response = HTMLResponse(page, headers={"Cache-Control": "no-store", "Content-Security-Policy": "frame-ancestors 'none'"})
+    response.set_cookie("ojk_lab", token, httponly=True, samesite="strict", path="/lab", max_age=3600)
+    return response
 
 
 @router.post("/lab/act")
 async def lab_act(request: Request):
-    if not _local_only(request):
+    if not _local_only(request) or env("OJK_ENABLE_LAB", "0") != "1":
         return JSONResponse({"detail": "localhost only"}, status_code=403)
     f = await request.form()
+    cookie = request.cookies.get("ojk_lab", "")
+    origin = request.headers.get("origin")
+    if not cookie or not hmac.compare_digest(cookie, str(f.get("lab_csrf", ""))) or (origin and urlsplit(origin).netloc != request.url.netloc):
+        return JSONResponse({"detail": "lab session and CSRF required"}, status_code=403)
     act = f.get("act")
     if act == "invite":
         code, body = _post("wall", "/lab/invite", {"user_id": f.get("user")})
@@ -145,6 +162,10 @@ async def lab_act(request: Request):
     elif act == "fault":
         _note("fault: timeout next dispatch", _post("payments", "/lab/faults", {"timeout_next_dispatch": True})[1])
     elif act == "attack":
+        if str(f.get("kind", "")).startswith("firewall_"):
+            code, body = _post("firewall", "/lab/scenario", {"kind": f["kind"].removeprefix("firewall_")})
+            _note(str(f["kind"]), body, body.get("blocked") if isinstance(body, dict) else None)
+            return RedirectResponse("/lab", status_code=303)
         code, body = _post("wall", "/lab/attack", {"kind": f.get("kind"), "tenant_id": "t_nino"})
         _note(body.get("attack", f.get("kind")) if isinstance(body, dict) else str(f.get("kind")),
               body.get("outcome") if isinstance(body, dict) else body, body.get("blocked") if isinstance(body, dict) else None)

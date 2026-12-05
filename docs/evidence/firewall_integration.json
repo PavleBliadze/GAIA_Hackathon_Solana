@@ -1,0 +1,15 @@
+{
+  "scope": "isolated six-service HTTP/MCP integration; no external model or bank calls",
+  "passed": [
+    "six services healthy",
+    "Georgian broad request clarifies",
+    "real MCP through broker preserves cheapest offer",
+    "request and exact shopper consent work; no payment authorized",
+    "private chat canary never reaches shopping tools",
+    "agent credentials cannot bypass broker to merchant or control",
+    "read-only security page receives durable redacted evidence",
+    "CSRF-protected lab records three real validator denials"
+  ],
+  "native_georgian_review": false,
+  "prompt_guard_run": false
+}

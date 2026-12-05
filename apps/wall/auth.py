@@ -19,7 +19,7 @@ from packages.contracts.config import ServiceSecrets
 from packages.security import b64u, b64u_decode
 
 SEC = ServiceSecrets("wall")
-COOKIE = {"shopper": "ojk_shopper", "payer": "ojk_payer", "operator": "ojk_operator"}
+COOKIE = {"shopper": "ojk_shopper", "payer": "ojk_payer", "operator": "ojk_operator", "observer": "ojk_observer"}
 TTL = 12 * 3600
 
 

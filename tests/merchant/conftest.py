@@ -8,10 +8,10 @@ from packages.contracts import config
 from packages.security import Signer, generate_keypair, key_id_for, token_hash
 
 
-TOKENS = {name: f"synthetic-test-{name}" for name in ("agent", "wall", "gateway")}
+TOKENS = {name: f"synthetic-test-{name}" for name in ("firewall", "wall", "gateway")}
 
 
-def headers(caller="agent", key=None):
+def headers(caller="firewall", key=None):
     result = {"X-Ojakhi-Service": caller, "X-Ojakhi-Service-Token": TOKENS.get(caller, "wrong")}
     if key is not None:
         result["Idempotency-Key"] = key

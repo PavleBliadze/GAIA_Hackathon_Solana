@@ -1,14 +1,14 @@
-# Ojakhi service contracts (v0.1, Stage 1 prototype)
+# Ojakhi service contracts (v0.2, Agent Firewall test branch)
 
-Five FastAPI processes on localhost. Each has **its own SQLite file** (`data/<service>.db`, via
-`packages/contracts/db.py`) and reads **only its own** `secrets/<service>/` folder plus `secrets/public/`.
+Six FastAPI processes on localhost. Stateful services have their own SQLite files (`data/<service>.db`). The broker is stateless and writes durable events through the Wall API. Service credentials are scoped by application code; the native demo does not provide OS-level secret or network isolation.
 
 | service  | port | owner  | role |
 |----------|------|--------|------|
 | gateway  | 8000 | Claude | single browser origin; reverse proxy; exposes only browser routes + Flitt callback; `/lab` |
-| agent    | 8101 | Claude | shopper UI, LLM loop (OpenAI tool calling), MCP client, speech |
+| agent    | 8101 | Claude | shopper UI, LLM loop (OpenAI tool calling), broker client, speech |
 | merchant | 8102 | Codex  | 3 fictional storefronts: catalog, ACP-imitation checkout, signed quotes, MCP server, returns |
 | wall     | 8103 | Claude | independent control: policy, approvals, ledger, audit, grants, payer UI, console |
+| firewall | 8105 | Codex | independent fixed-destination broker, MCP client, schema pins, DLP and projections |
 | payments | 8104 | Codex  | the ONLY code that talks to Flitt: charges, hosted checkout, card enrollment, status, refunds, reconciler |
 
 Run a service: `.venv/Scripts/python -m uvicorn apps.<svc>.main:app --port <port>` from the repo root
@@ -28,7 +28,7 @@ Run a service: `.venv/Scripts/python -m uvicorn apps.<svc>.main:app --port <port
 - Errors: JSON `{"detail": {"code": "<snake_case>", "message": "..."}}` with a 4xx status. Never 500 for business rules.
 - Times: epoch seconds (int) in signed payloads; ISO-8601 elsewhere. Dates in `Asia/Tbilisi`.
 - Each service exposes `GET /health` (no auth) → `{"ok": true, "service": "<name>"}`.
-- Each service exposes `POST /lab/reset` (caller `gateway`) that restores its seed state.
+- Stateful demo services expose `POST /lab/reset` (caller `gateway`). Browser lab actions require an enabled local lab session and CSRF. The stateless broker has fixed lab scenarios, not a public reset API.
 
 ---------------------------------------------------------------------------------------------------
 ## merchant (port 8102) — Codex
@@ -213,4 +213,18 @@ RefundView: `{"refund_id","operation_id","status","amount","reversal_amount_befo
 - `POST /internal/operations/{operation_id}/claim` (caller payments) body `{"revision_hash"}` → `{"ok": bool, "reason": str|null}`.
   Single-use: the first ok claim marks the operation DISPATCHABLE; later claims return the same answer (idempotent).
 - `POST /internal/payment-events` (caller payments) body = event above → `{"ok": true}` (idempotent by event_id).
-- Agent-facing tools: `/internal/agent/*` (see apps/wall).
+- Agent-facing tools: `/internal/agent/*` now accept only the authenticated **firewall** caller and derive shopper identity from the forwarded, Wall-issued session. The agent cannot call these directly.
+
+
+## Firewall (port 8105)
+
+- `POST /internal/input`: shopper session + trace headers; `{text}` up to 1,000 characters. Returns redacted text and source-aware signals, with a durable input event.
+- `POST /internal/merchant`: `{tool,args}`; fixed allowlist of search/product/create-checkout/get-checkout, strict argument schemas, outbound DLP and pinned MCP server definitions. No arbitrary URL, shell, payment, policy or approval tool.
+- `GET|POST /wall/internal/agent/...`: a narrow path/method allowlist forwards scoped requests to control. Not a generic reverse proxy. `POST /wall/internal/sessions/introspect` validates the existing shopper session.
+- `POST /lab/scenario`: gateway only, `OJK_ENABLE_LAB=1`, fixed validator fixtures. Never reachable through the public gateway proxy.
+- Agent requests carry `X-Ojakhi-User-Session` and `X-Ojakhi-Trace` in addition to service authentication. Tenant/role come from Wall introspection, not model arguments.
+- Broker event receipt: `POST /internal/security/events` on Wall, firewall caller only, metadata-only schema.
+- Observer: `GET /security`, `GET /security/api/events?after=<sequence>&epoch=<generation>`. Observer role is read-only; payer sessions are tenant scoped. The generation changes on demo reset so clients restart replay instead of silently missing new events.
+- Final payment claim is single-use: repeated calls return `ok:false, reason:already_claimed`. Claim and accepted cancellation serialize in one database transaction. A late cancellation request cannot promise prevention of an external charge.
+
+See [implemented scope and limits](firewall.md). Existing merchant/payment wire payloads remain unchanged.

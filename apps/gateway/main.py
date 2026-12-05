@@ -20,6 +20,7 @@ app.include_router(lab.router)
 
 # (prefix, target service, allowed methods)
 ROUTES = [
+    ("/security", "wall", {"GET"}),
     ("/app", "agent", {"GET"}),
     ("/shop", "agent", {"GET", "POST"}),
     ("/admin", "wall", {"GET", "POST"}),

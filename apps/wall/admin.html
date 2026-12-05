@@ -58,7 +58,7 @@ function bars(n){return '<div class="steps" aria-hidden="true">'+[1,2,3,4].map(i
 function renderWelcome(){const c=$('wcard');const st=W.step;let h='';
   if(st===0)h=`<div class="logo" style="width:56px;height:56px"></div><h1>მოგესალმებით</h1><p class="sub">რამდენიმე ნაბიჯში დააყენეთ, სად და რამდენით შეუძლია User-ს ყიდვა. ყოველი სხვა შესყიდვა თქვენს დადასტურებას დაელოდება.</p>
     <div class="wnav"><button class="btn primary" data-go="1">დაწყება</button></div>`;
-  if(st===1)h=bars(1)+`<h1>პირადობის დადასტურება</h1><p class="sub">შეიყვანეთ პირადობის მოწმობის მონაცემები.</p>
+  if(st===1)h=bars(1)+`<h1>სატესტო პროფილი</h1><p class="sub">გამოიყენეთ მხოლოდ გამოგონილი მონაცემები. ეს ფორმა პირადობას არ ამოწმებს.</p>
     <div class="grid2"><div class="field"><label for="fn">სახელი</label><input id="fn" autocomplete="off" value="${esc(W.id.first_name)}"></div>
     <div class="field"><label for="ln">გვარი</label><input id="ln" autocomplete="off" value="${esc(W.id.last_name)}"></div></div>
     <div class="field"><label for="pn">პირადი ნომერი</label><input id="pn" inputmode="numeric" maxlength="11" autocomplete="off" value="${esc(W.id.personal_no)}" placeholder="11 ციფრი"></div>
@@ -66,7 +66,7 @@ function renderWelcome(){const c=$('wcard');const st=W.step;let h='';
     <div class="err" id="err">${esc(W.err)}</div>
     <div class="wnav"><button class="btn soft" data-go="0">უკან</button><button class="btn primary" id="verify">დადასტურება</button></div>`;
   if(st===2)h=bars(1)+`<div style="display:flex;flex-direction:column;align-items:center;gap:18px;padding:30px 0"><div class="check-anim">${ICON.check}</div>
-    <h1 style="text-align:center">დადასტურებულია</h1></div>
+    <h1 style="text-align:center">ფორმატი შემოწმებულია</h1></div>
     <div class="idcard"><div class="row"><span>პირადობის მოწმობა</span><span>✓</span></div><b>${esc(W.id.first_name+' '+W.id.last_name)}</b>
     <div class="row"><span>•••••••${esc(W.id.personal_no.slice(-4))}</span><span>${esc(W.id.birth_date)}</span></div></div>
     <div class="wnav"><button class="btn primary" data-go="3">გაგრძელება</button></div>`;
@@ -159,7 +159,7 @@ function reqCard(r){const u=UI[r.id]||(UI[r.id]={sel:null,alts:false,trace:false
     <span class="q">User${r.words?' · „'+esc(r.words)+'“':''}</span><span>${r.decision==='AUTO'?'ავტომატური · ':''}${hm(r.created_at)}</span></div>
    <div class="prod"><img src="${esc(main.img)}" alt=""><div class="t"><b>${esc(main.name)}</b><span>${esc(main.shop)} · მიტანა ${esc(day(main.when))}</span>
     ${pending?`<small>${u.sel!==null?'თქვენ შეცვალეთ · User-ს ეკითხება თანხმობა':'ლიმიტში ჯდება'}${r.risk?' · მაღაზიის ტექსტში საეჭვო ინსტრუქციაა':''}</small>`:''}</div><div class="price">${fmt(main.price)} ₾</div></div>`;
-  if(pending){h+=`<div class="acts"><button class="btn primary" data-act="approve">დადასტურება · ${fmt(main.price)} ₾</button><button class="btn" data-act="decline">უარყოფა</button></div>`;
+  if(pending){h+=`<p class="offer-note">გადახდის დაწყების შემდეგ გაუქმება შეიძლება ვეღარ მოხერხდეს.</p><div class="acts"><button class="btn primary" data-act="approve">დადასტურება · ${fmt(main.price)} ₾</button><button class="btn" data-act="decline">უარყოფა</button></div>`;
     if(list.length)h+=`<button class="bar" data-act="alts" aria-expanded="${u.alts}"><span>სხვა ვარიანტები (${list.length})</span>${ICON.chev}</button>`+
       (u.alts?`<div class="alts">${list.map(p=>tile(p,`<button class="pick" data-pick="${p.key}">არჩევა</button>`)).join('')}</div>`:'');}
   else if(r.status==='BANK_AUTH'){h+=r.checkout_url?`<div class="acts"><a class="btn primary" href="${esc(r.checkout_url)}" style="text-decoration:none">გადახდა · ${fmt(main.price)} ₾</a></div>`:`<div class="result wait">გადახდის გვერდი მზადდება…</div>`}

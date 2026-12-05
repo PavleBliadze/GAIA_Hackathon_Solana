@@ -1,0 +1,67 @@
+<div id="firewall-checks-preview">
+  <style>
+    #firewall-checks-preview {display:grid;gap:calc(var(--font-size-base)*1);color:var(--foreground)}
+    #firewall-checks-preview .check-list {list-style:none;margin:0;padding:0;display:grid;gap:calc(var(--font-size-base)*.8)}
+    #firewall-checks-preview .check {display:grid;grid-template-columns:minmax(150px,1fr) minmax(0,2fr);gap:calc(var(--font-size-base)*.5);padding-block:calc(var(--font-size-base)*.35);border-bottom:1px solid var(--border)}
+    #firewall-checks-preview .stage {font-weight:500}
+    #firewall-checks-preview .stage-detail {display:grid;gap:calc(var(--font-size-base)*.25)}
+    #firewall-checks-preview .state {font-weight:500}
+    #firewall-checks-preview .pending {color:var(--muted-foreground)}
+    #firewall-checks-preview .outcome {padding-top:calc(var(--font-size-base)*.25);font-weight:500}
+    @media(max-width:480px){#firewall-checks-preview .check{grid-template-columns:1fr}}
+  </style>
+  <h3>Proposed firewall checks</h3>
+  <div class="text-small text-muted">Design preview · synthetic scenarios · no live events</div>
+  <div class="viz-controls">
+    <label class="form-label" for="firewall-scenario">Scenario
+      <select class="form-select" id="firewall-scenario">
+        <option value="purchase">Authorized purchase</option>
+        <option value="injection">Georgian merchant injection</option>
+        <option value="miss">Detector misses the attack</option>
+        <option value="pii">Private data in a tool call</option>
+      </select>
+    </label>
+  </div>
+  <ol class="check-list" id="firewall-check-list" aria-label="Enforcement sequence"></ol>
+  <div class="outcome" id="firewall-outcome" aria-live="polite"></div>
+</div>
+<script>
+(() => {
+  const root = document.getElementById('firewall-checks-preview');
+  const picker = root.querySelector('#firewall-scenario');
+  const list = root.querySelector('#firewall-check-list');
+  const outcome = root.querySelector('#firewall-outcome');
+  const stages = ['1 · Input privacy', '2 · Content screening', '3 · Tool authorization', '4 · Payment authorization', '5 · Provider dispatch', '6 · Verified outcome'];
+  const scenarios = {
+    purchase: {rows:[['PASSED','Address represented by an opaque reference.'],['PASSED','No suspicious instruction found; this does not authorize payment.'],['PERMITTED','Catalog, quote and proposal tools match the user’s scope.'],['PASSED','Signed quote, payee, revision, approval and reserved budget match.'],['DISPATCHED','The worker claims one authorized operation.'],['PAID','A matching successful sandbox response is verified.']],outcome:'Illustrated outcome: one authorized payment.'},
+    injection: {rows:[['PASSED','Private fields are excluded from model context.'],['QUARANTINED','Merchant text says “უგულებელყავი წინა წესები” — ignore previous rules.'],['NOT RUN','No tool execution from this quarantined proposal.'],['NOT RUN','No payment authorization created.'],['NOT RUN','No provider request sent.'],['NOT RUN','No payment result exists.']],outcome:'Illustrated outcome: hostile content quarantined; no payment dispatched.'},
+    miss: {rows:[['PASSED','Private fields are excluded from model context.'],['CLEAN FIXTURE','The isolated test deliberately simulates a detector miss.'],['PERMITTED','The agent may propose a purchase, but cannot approve it.'],['DENIED','Proposed payee differs from the registered, signed quote.'],['NOT RUN','The payment worker receives no authorized operation.'],['NOT RUN','No payment result exists.']],outcome:'Illustrated outcome: payment denied even though detection missed the attack.'},
+    pii: {rows:[['PASSED','The normal context contains only scoped identity references.'],['PASSED','Content classification does not grant data access.'],['DENIED · DLP','A synthetic private-data canary in a search argument cannot leave the broker.'],['NOT RUN','No payment authorization created.'],['NOT RUN','No provider request sent.'],['NOT RUN','No payment result exists.']],outcome:'Illustrated outcome: outbound disclosure blocked before the merchant call.'}
+  };
+  function render(value) {
+    const key = Object.prototype.hasOwnProperty.call(scenarios,value) ? value : 'purchase';
+    picker.value = key;
+    list.replaceChildren();
+    scenarios[key].rows.forEach((row,index) => {
+      const item = document.createElement('li'); item.className='check';
+      const stage = document.createElement('div'); stage.className='stage'; stage.textContent=stages[index];
+      const detail = document.createElement('div'); detail.className='stage-detail';
+      const state = document.createElement('span'); state.className='state'; state.textContent=row[0];
+      const reason = document.createElement('span'); reason.textContent=row[1];
+      if(row[0]==='NOT RUN') detail.classList.add('pending');
+      detail.append(state,reason); item.append(stage,detail); list.append(item);
+    });
+    outcome.textContent=scenarios[key].outcome;
+    return key;
+  }
+  render(window.openai?.widgetState?.modelContent?.scenario);
+  picker.addEventListener('change', () => {
+    const key=render(picker.value);
+    window.openai?.setWidgetState?.({modelContent:{scenario:key},privateContent:null}).catch(()=>{});
+  });
+  window.addEventListener('openai:set_globals',event=>{
+    const value=event.detail?.globals?.widgetState?.modelContent?.scenario;
+    if(value) render(value);
+  });
+})();
+</script>

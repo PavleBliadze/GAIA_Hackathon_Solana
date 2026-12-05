@@ -5,11 +5,15 @@ An elderly parent shops by Georgian voice or text. The card owner (an adult chil
 
 > **SANDBOX ONLY.** The shop catalog is a static snapshot of real Georgian shops (Zoommer, Elit Electronics, GPC), but no order ever reaches them: every payment goes to the Flitt public test merchant `1549901` / `test`, and the payments service refuses any other credentials. All people are synthetic. No real money moves.
 
+## Agent Firewall
+
+This test branch adds an independent tool broker, privacy checks, encrypted profile storage, atomic final payment checks and a read-only `/security` timeline. See [firewall implementation, demo and integration notes](docs/firewall.md). The newer Nika-based system is a separate future integration target.
+
 ## Start it
 ```powershell
 cd ojakhi
 copy .env.example .env      # then fill OPENAI_API_KEY (used for the agent, speech-to-text and voice replies)
-.venv\Scripts\python scripts\run_all.py            # starts all 5 services with FRESH data, Ctrl+C stops
+.venv\Scripts\python scripts\run_all.py            # starts all 6 services with FRESH data, Ctrl+C stops
 .venv\Scripts\python scripts\run_all.py --keep     # same, but keeps the previous run's data
 .venv\Scripts\python scripts\print_test_accounts.py
 ```
@@ -27,6 +31,7 @@ Configuration is read from the process environment, then `ojakhi/.env`, then the
 |---|---|---|
 | **Admin** (card owner) | http://localhost:8000/admin | First run: welcome, ID registration (synthetic), trusted shops, categories, limits. Then: purchase requests with approve / decline, other options with images and prices, and the Wall's checks. Sidebar: add or remove categories, change limits, toggle shops, add a test card. |
 | **User** (shopper) | http://localhost:8000/app | Chat and voice (orb screen). Product tiles to order, status updates, accepting a suggestion. Sidebar: previous orders. |
+| **Security observer** | http://localhost:8000/security | Read-only timeline, incidents, detector coverage; use the `security` observer login from the local Lab. |
 | Lab (demo control) | http://localhost:8000/lab | localhost only: reset, scenarios, attack cards, world changes |
 | Old screens | /payer, /console | still work, kept for the technical demo |
 
@@ -105,7 +110,7 @@ Browser ──► gateway :8000 (only browser routes + Flitt callback; strips se
 
 **Other boundaries**
 - Each service has its own SQLite file and its own `secrets/<service>/` folder.
-- Merchant free text is quarantined. Only the Wall screens it, using rules plus an optional isolated classifier.
+- Merchant descriptions/reviews are quarantined. The broker additionally screens typed output fields and validates outbound calls; the Wall screens transaction-associated content using rules plus an optional isolated classifier.
 - Contracts are in `docs/contracts.md`, design in `docs/design-plan.md`, and the full plan in `../BUILD_PLAN.md`.
 
 ## Real vs mock (known limitations)
@@ -120,7 +125,7 @@ Browser ──► gateway :8000 (only browser routes + Flitt callback; strips se
 - **Flitt server callbacks need a public URL.** Without a tunnel, the system learns payment results by **polling Flitt status** (the reconciler runs every few seconds), so results show up on screen within about 3–6 s.
 - **Not tested live:** the full AUTO (saved-card recurring) path and a live Flitt **refund** need a human to type a test card on Flitt's page. They are covered by unit tests with a fake Flitt, and the Wall and merchant side of the refund was exercised with a simulated paid event. Please run scenarios 3, 5 and 11 yourself.
 - **Not yet verified:** OpenAI Georgian speech quality, which needs your voice and key. Real tablet and phone testing needs a `cloudflared` tunnel, which isn't installed.
-- **The scam template needs the LLM.** Simple mode has no scam detection.
+- **Scam signals are limited.** Contextual Georgian/transliterated rules warn on third-party payment pressure in both modes; they are not general scam detection.
 - **No self-hosted Georgian font.** It uses system fonts: Noto Sans Georgian on phones; Segoe UI or Sylfaen on Windows.
 - **Template personas are thin:** the child and employee use the same shopper and payer screens, with different rules.
 - **Not in Stage 1:** Telegram notifications, onboarding, and a full evaluation report.

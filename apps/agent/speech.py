@@ -9,6 +9,7 @@ import hashlib
 from functools import lru_cache
 
 from packages.contracts.config import env
+from packages.security.privacy import redact
 
 STT_MODEL = env("OPENAI_STT_MODEL", "gpt-4o-transcribe")
 TTS_MODEL = env("OPENAI_TTS_MODEL", "gpt-4o-mini-tts")
@@ -48,7 +49,7 @@ def transcribe(audio: bytes, content_type: str = "audio/webm") -> dict:
             language="ka", prompt=STT_PROMPT)
     except Exception as e:  # network or API error: report, never crash the page
         return {"ok": False, "error": f"stt_failed: {type(e).__name__}"}
-    text = (getattr(r, "text", "") or "").strip()
+    text = redact((getattr(r, "text", "") or "").strip())[0]
     return {"ok": True, "text": text} if text else {"ok": False, "error": "no_match"}
 
 
@@ -65,5 +66,5 @@ def _tts_cached(digest: str, text: str) -> bytes | None:
 def synthesize(text: str) -> bytes | None:
     if not available() or not text.strip():
         return None
-    text = text[:600]
+    text = redact(text[:600])[0]
     return _tts_cached(hashlib.sha256(text.encode()).hexdigest(), text)

@@ -1,0 +1,28 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Security · Ojakhi</title><link rel="stylesheet" href="/static/ojakhi.css">
+<style>
+body{background:#f4f8fc;color:#183249}main{max-width:1100px;margin:auto;padding:24px}.top{display:flex;justify-content:space-between;gap:16px;flex-wrap:wrap}.muted{color:#4d6478}.coverage{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:12px;margin:22px 0}.coverage div{background:#fff;border:1px solid #d4e2ed;padding:14px;border-radius:12px}.toolbar{display:flex;gap:12px;align-items:center;flex-wrap:wrap;margin:20px 0}select{max-width:100%}.events{display:grid;gap:10px}.event{background:#fff;border:1px solid #d4e2ed;border-left:4px solid #467dad;padding:16px;border-radius:10px;overflow-wrap:anywhere}.event.bad{border-left-color:#b62538}.event.warn{border-left-color:#a36d0a}.row{display:flex;gap:12px;justify-content:space-between;flex-wrap:wrap}.pill{font-weight:600}.event details{margin-top:8px}.event pre{white-space:pre-wrap;overflow-wrap:anywhere}h1{margin:0}button,select{font:inherit;padding:8px}.empty{padding:24px;background:#fff;border-radius:12px}a{color:#285c88}
+</style></head><body>
+<div class="sandbox">SANDBOX · დამოუკიდებელი უსაფრთხოების კონტროლი · No real money</div>
+<main><div class="top"><div><h1>Security / უსაფრთხოება</h1><p class="muted">Read-only evidence from the broker, control service and payment lifecycle.</p></div><a href="/app" target="_blank" rel="noopener">Open shopper ↗</a></div>
+<div class="coverage" id="coverage"></div>
+<p class="muted">Checks appear only after the backend records them. Missing steps mean <strong>not run</strong>, not passed. A permitted tool call is not a payment approval. Cancellation is guaranteed only before the final payment claim.</p>
+<div class="toolbar"><label>View <select id="view"><option value="all">Live timeline</option><option value="incidents">Incidents</option></select></label><label>Trace / request <select id="trace"><option value="">All requests</option></select></label><span id="connection" role="status">Connecting…</span></div>
+<div id="events" class="events" aria-live="polite"></div>
+</main><script>
+let cursor=0, epoch='', rows=[], subjects=new Set(), coverageSet=false;
+const view=document.getElementById('view'), trace=document.getElementById('trace'), events=document.getElementById('events'), connection=document.getElementById('connection');
+function incident(r){return /BLOCK|DENY|DENIED|QUARANTINE|REVIEW|refused|UNKNOWN|REDACTED|FAIL|unavailable/i.test(r.outcome+' '+JSON.stringify(r.detail));}
+function el(tag,text,cls){const n=document.createElement(tag);n.textContent=text;if(cls)n.className=cls;return n;}
+function render(){events.replaceChildren();const selected=rows.filter(r=>(view.value==='all'||incident(r))&&(!trace.value||r.subject===trace.value||Object.values(r.detail).includes(trace.value))).slice(-120).reverse();
+if(!selected.length){events.append(el('div','No recorded events for this view. Open the shopper to begin.','empty'));return;}
+for(const r of selected){const card=el('article','','event'+(incident(r)?' bad':''));const line=el('div','','row');line.append(el('strong',r.kind),el('span',r.outcome,'pill'));card.append(line,el('div',new Date(r.at*1000).toLocaleTimeString()+' · '+(r.subject||'System')+' · #'+r.id,'muted'));
+if(r.detail.reason||r.detail.deny_code)card.append(el('p',(r.detail.reason||r.detail.deny_code).replaceAll('_',' ')));const d=el('details','');d.append(el('summary','Recorded checks and metadata'));for(const check of r.detail.checks||[]){const row=el('div','','row');row.append(el('span',check.n+' · '+check.name),el('strong',({pass:'PASSED',fail:'FAILED',flag:'REVIEW',info:'INFO'})[check.result]||check.result));d.append(row);}d.append(el('pre',JSON.stringify(r.detail,null,2)));card.append(d);events.append(card);}}
+async function poll(){let delay=2000;try{const res=await fetch('/security/api/events?after='+cursor+'&epoch='+encodeURIComponent(epoch),{cache:'no-store'});if(res.status===401){location.href='/login?role=observer&next=/security';return;}if(!res.ok)throw Error();const data=await res.json();if(epoch&&epoch!==data.epoch){rows=[];subjects.clear();trace.replaceChildren(el('option','All requests'));trace.firstChild.value='';}epoch=data.epoch;cursor=data.cursor;
+if(!coverageSet){const c=document.getElementById('coverage');for(const [key,value]of Object.entries(data.coverage)){const item=el('div','');item.append(el('strong',key.replaceAll('_',' ')),el('p',value));c.append(item);}coverageSet=true;}
+for(const row of data.events){rows.push(row);for(const subject of [row.subject,row.detail.proposal_id,row.detail.operation_id].filter(Boolean)){if(!subjects.has(subject)){subjects.add(subject);const option=el('option',subject);option.value=subject;trace.append(option);}}}if(rows.length>2000)rows=rows.slice(-2000);
+connection.textContent='Connected · '+new Date().toLocaleTimeString();if(data.events.length)render();if(data.has_more)delay=20;
+}catch{connection.textContent='Disconnected · evidence may be stale · retrying';}setTimeout(poll,delay);}
+view.addEventListener('change',render);trace.addEventListener('change',render);render();poll();
+</script></body></html>
