@@ -49,6 +49,7 @@ class Ctx:
         self._rules: dict | None = None
         self.quotes: dict = {}            # sku -> checkout session (created this conversation)
         self.needs_selection = False     # a related offer is not authority to buy a substitute
+        self.related_offers: list[dict] = []
 
     def wall_get(self, path: str) -> dict:
         r = wall.get(path, headers={"X-Ojakhi-User-Session": self.cookie})
@@ -103,15 +104,20 @@ async def t_search_catalog(ctx: Ctx, query: str, category: str | None = None, ma
     related = [i for i in res.get("related_results", []) if i["merchant_id"] in trusted and i["category"] in allowed and i["in_stock"]] if isinstance(res, dict) else []
     hidden = len(items) - len(eligible)
     available = []
-    if not any(i["in_stock"] for i in eligible):
-        ctx.needs_selection = True
-        inventory = await mcp_call("search_catalog", {"query": "", "limit": 100})
-        inventory = inventory.get("results", [])
+    if not query.strip() or not any(i["in_stock"] for i in eligible):
+        if query.strip():
+            ctx.needs_selection = True
+            inventory = await mcp_call("search_catalog", {"query": "", "limit": 100})
+            inventory = inventory.get("results", [])
+        else:
+            inventory = items
         for cat in sorted(allowed):
             group = [i for i in inventory if i["merchant_id"] in trusted and i["category"] == cat and i["in_stock"]
                      and (max_delivered_total_gel is None or i["delivered_total"] <= round(max_delivered_total_gel * 100))]
             if group:
                 available.append({"category": cat, "count": len(group), "examples": [_brief(i) for i in group[:3]]})
+    if ctx.needs_selection:
+        ctx.related_offers = [_brief(i) for i in eligible if i["in_stock"]] or [_brief(i) for i in related]
     return {"results": [_brief(i) for i in eligible[:8]], "related_results": [_brief(i) for i in related[:6]],
             "available_categories": available, "hidden_untrusted_or_not_allowed": hidden,
             "note": "Only selected shops and allowed categories are listed. Related results are suggestions, NOT exact matches: show with submit_request=false and ask which one they want. Never substitute medicine or claim equivalence. If nothing related is available, name actual available categories/examples and ask what they want to see."}
@@ -224,7 +230,7 @@ async def t_raise_safety_alert(ctx: Ctx, kind: str, summary: str) -> dict:
 
 TOOLS = {
     "get_family_rules": (t_get_family_rules, "Trusted shops, allowed categories, standing (pre-approved) list, remaining budget, payer name.", {}),
-    "search_catalog": (t_search_catalog, "Search trusted fictional shops. Use short Georgian keywords (e.g. 'ჩაიდანი').", {
+    "search_catalog": (t_search_catalog, "Search the selected shops' catalog snapshots. Include item name and required brand/model/strength. Returns exact matches, separately labeled related offers, and available inventory when there is no match.", {
         "query": {"type": "string"}, "category": {"type": ["string", "null"], "enum": ["kettle", "household", "appliance", "grocery", "medicine", "health_device", "kids", None]},
         "max_delivered_total_gel": {"type": ["number", "null"]}}),
     "get_product": (t_get_product, "Typed details of one product.", {"sku": {"type": "string"}}),

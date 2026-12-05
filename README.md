@@ -20,6 +20,8 @@ First time on a new machine: `py -3.12 -m venv .venv`, then `.venv\Scripts\pytho
 - Without it: conversational keyword search asks for a specific item when the request is broad. A matching purchase request selects the cheapest delivered offer; browsing does not submit. Voice input falls back to Chrome's built-in `ka-GE` recognition with no spoken replies.
 - Everything else works the same in every mode.
 
+Configuration is read from the process environment, then `ojakhi/.env`, then the workspace `.env`; empty template values do not hide a configured workspace API key. Product search accepts conversational Georgian, common inflections and synonyms, English and familiar transliterations. If the exact item is unavailable, the chat shows related in-stock offers for the shopper to choose; it never automatically orders a substitute. When no related item exists, it names actual available catalog products to help the shopper continue.
+
 ## The two apps (one origin: http://localhost:8000)
 | App | URL | What it does |
 |---|---|---|
