@@ -1,0 +1,187 @@
+<!doctype html>
+<html lang="ka">
+<head>
+<meta charset="utf-8">
+<title>Admin: purchase requests</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700&family=Noto+Sans+Georgian:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+a{color:#2DD4BF}a:hover{color:#86EFAC}
+button{cursor:pointer}
+input::placeholder{color:#8A9794}
+</style>
+</helmet>
+<div style="width:1440px;height:900px;box-sizing:border-box;background:#0B0F0E;color:#F2F5F4;font-family:'Plus Jakarta Sans','Noto Sans Georgian',sans-serif;display:flex">
+
+<!-- Sidebar -->
+<aside style="width:280px;flex:none;box-sizing:border-box;background:#101514;border-right:1px solid rgba(255,255,255,.08);padding:22px 16px;display:flex;flex-direction:column;gap:26px;overflow:auto">
+<div style="width:30px;height:30px;border-radius:15px;background:linear-gradient(135deg,#2DD4BF,#86EFAC);box-shadow:0 0 18px rgba(45,212,191,.45)"></div>
+
+<section style="display:flex;flex-direction:column;gap:8px">
+<div style="font-size:12px;letter-spacing:.06em;color:#8A9794;font-weight:600">კატეგორიები</div>
+<sc-for list="{{cats}}" as="c" hint-placeholder-count="3">
+<div style="display:flex;align-items:center;justify-content:space-between;height:40px;padding:0 6px 0 12px;border-radius:12px;background:#161D1B;font-size:14px">
+<span>{{c.name}}</span>
+<button onClick="{{c.remove}}" aria-label="წაშლა" style="width:32px;height:32px;border:0;border-radius:8px;background:transparent;color:#8A9794;display:grid;place-items:center"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
+</div>
+</sc-for>
+<div style="display:flex;gap:6px">
+<label for="newcat" style="position:absolute;width:1px;height:1px;overflow:hidden">ახალი კატეგორია</label>
+<input id="newcat" value="{{newCat}}" onChange="{{setNewCat}}" placeholder="ახალი კატეგორია" style="flex:1;min-width:0;height:40px;box-sizing:border-box;padding:0 12px;border-radius:12px;border:1px solid rgba(255,255,255,.08);background:transparent;color:#F2F5F4;font:inherit;font-size:14px">
+<button onClick="{{addCat}}" aria-label="დამატება" style="width:40px;height:40px;border:0;border-radius:12px;background:linear-gradient(135deg,#2DD4BF,#86EFAC);color:#04201A;display:grid;place-items:center"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg></button>
+</div>
+</section>
+
+<section style="display:flex;flex-direction:column;gap:8px">
+<div style="font-size:12px;letter-spacing:.06em;color:#8A9794;font-weight:600">ლიმიტები</div>
+<sc-for list="{{limits}}" as="l" hint-placeholder-count="3">
+<div style="display:flex;align-items:center;justify-content:space-between;padding:8px 6px 8px 12px;border-radius:12px;background:#161D1B">
+<div style="display:flex;flex-direction:column"><span style="font-size:12px;color:#8A9794">{{l.label}}</span><span style="font-size:16px;font-weight:600">{{l.value}} ₾</span></div>
+<div style="display:flex;gap:4px">
+<button onClick="{{l.dec}}" aria-label="შემცირება" style="width:34px;height:34px;border:0;border-radius:10px;background:#1E2725;color:#C3CCCA;font-size:18px">−</button>
+<button onClick="{{l.inc}}" aria-label="გაზრდა" style="width:34px;height:34px;border:0;border-radius:10px;background:#1E2725;color:#C3CCCA;font-size:18px">+</button>
+</div>
+</div>
+</sc-for>
+<div style="display:flex;flex-direction:column;gap:6px;padding:4px 2px">
+<div style="display:flex;justify-content:space-between;font-size:12px;color:#8A9794"><span>ამ თვეში დახარჯულია</span><span>{{spent}} ₾</span></div>
+<div style="height:4px;border-radius:4px;background:#1E2725"><div style="height:4px;border-radius:4px;background:linear-gradient(90deg,#2DD4BF,#86EFAC);width:{{spentPct}}"></div></div>
+</div>
+</section>
+
+<section style="display:flex;flex-direction:column;gap:8px">
+<div style="font-size:12px;letter-spacing:.06em;color:#8A9794;font-weight:600">მაღაზიები</div>
+<div style="display:flex;align-items:center;gap:10px;height:36px;padding:0 12px;border-radius:12px;font-size:14px;color:#C3CCCA"><span style="width:6px;height:6px;border-radius:3px;background:#2DD4BF"></span>ციცინათელა</div>
+<div style="display:flex;align-items:center;gap:10px;height:36px;padding:0 12px;border-radius:12px;font-size:14px;color:#C3CCCA"><span style="width:6px;height:6px;border-radius:3px;background:#2DD4BF"></span>ალვანი</div>
+<div style="display:flex;align-items:center;gap:10px;height:36px;padding:0 12px;border-radius:12px;font-size:14px;color:#C3CCCA"><span style="width:6px;height:6px;border-radius:3px;background:#2DD4BF"></span>აფთიაქი „ია“</div>
+</section>
+
+<div style="flex:1"></div>
+<div style="display:flex;align-items:center;gap:10px;padding:10px;border-radius:14px;background:#161D1B">
+<div style="width:34px;height:34px;border-radius:17px;background:#1E2725;border:1px solid #2DD4BF;color:#2DD4BF;display:grid;place-items:center;font-weight:700;font-size:14px">A</div>
+<span style="flex:1;font-size:14px;font-weight:600">Admin</span>
+<button aria-label="პარამეტრები" style="width:36px;height:36px;border:0;border-radius:10px;background:transparent;color:#8A9794;display:grid;place-items:center"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-2.8 1.2V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-2.8-1.2l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0-1.2-2.8H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.2-2.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 2.8-1.2V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 2.8 1.2l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0 1.2 2.8H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg></button>
+</div>
+</aside>
+
+<!-- Main -->
+<main style="flex:1;min-width:0;display:flex;flex-direction:column;background:radial-gradient(ellipse at 50% 110%,rgba(45,212,191,.10),transparent 60%)">
+<header style="height:68px;flex:none;display:flex;align-items:center;padding:0 28px;border-bottom:1px solid rgba(255,255,255,.08);font-size:18px;font-weight:600">მოთხოვნები</header>
+<div style="flex:1;overflow:auto;padding:36px 24px">
+<div style="max-width:780px;margin:0 auto">
+
+<div style="border-radius:24px;background:#161D1B;border:1px solid rgba(255,255,255,.08);overflow:hidden">
+<div style="display:flex;align-items:center;gap:10px;padding:14px 20px;border-bottom:1px solid rgba(255,255,255,.08);font-size:13px;color:#8A9794">
+<span style="width:8px;height:8px;border-radius:4px;background:{{dot}};box-shadow:0 0 10px {{dot}}"></span>
+<span style="flex:1">User · „ჩაიდანი მჭირდება“</span><span>10:32</span>
+</div>
+<div style="display:flex;gap:20px;padding:20px;align-items:center">
+<img src="{{main.img}}" alt="{{main.name}}" style="width:112px;height:112px;border-radius:16px;background:#F4F5F4;object-fit:contain;flex:none">
+<div style="flex:1;display:flex;flex-direction:column;gap:4px;min-width:0">
+<span style="font-size:18px;font-weight:600">{{main.name}}</span>
+<span style="font-size:14px;color:#C3CCCA">{{main.shop}} · მიტანა {{main.when}}</span>
+<span style="font-size:13px;color:#8A9794">ლიმიტში ჯდება</span>
+</div>
+<div style="font-size:30px;font-weight:700;white-space:nowrap">{{main.price}} ₾</div>
+</div>
+
+<sc-if value="{{isOpen}}" hint-placeholder-val="{{ true }}">
+<div style="display:flex;gap:10px;padding:0 20px 20px">
+<button onClick="{{approve}}" style="flex:1;height:52px;border:0;border-radius:14px;background:linear-gradient(135deg,#2DD4BF,#86EFAC);color:#04201A;font:inherit;font-size:16px;font-weight:700">დადასტურება · {{main.price}} ₾</button>
+<button onClick="{{decline}}" style="width:160px;height:52px;border-radius:14px;border:1px solid rgba(255,255,255,.14);background:transparent;color:#F2F5F4;font:inherit;font-size:16px;font-weight:600">უარყოფა</button>
+</div>
+<button onClick="{{toggleAlts}}" aria-expanded="{{altsOpenStr}}" style="width:100%;display:flex;justify-content:space-between;align-items:center;padding:16px 20px;border:0;border-top:1px solid rgba(255,255,255,.08);background:transparent;color:#2DD4BF;font:inherit;font-size:15px;font-weight:600">
+<span>სხვა ვარიანტები ({{altCount}})</span>
+<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true" style="transform:{{chevron}}"><path d="M6 9l6 6 6-6"/></svg>
+</button>
+<sc-if value="{{altsOpen}}" hint-placeholder-val="{{ true }}">
+<div style="display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;padding:0 20px 20px">
+<sc-for list="{{alts}}" as="a" hint-placeholder-count="3">
+<div style="border-radius:18px;background:#1E2725;padding:12px;display:flex;flex-direction:column;gap:6px">
+<img src="{{a.img}}" alt="{{a.name}}" style="width:100%;height:124px;object-fit:contain;border-radius:12px;background:#F4F5F4">
+<span style="font-size:14px;font-weight:600;line-height:1.35">{{a.name}}</span>
+<span style="font-size:12px;color:#8A9794">{{a.shop}} · {{a.when}}</span>
+<div style="display:flex;justify-content:space-between;align-items:center;margin-top:2px">
+<b style="font-size:19px">{{a.price}} ₾</b>
+<button onClick="{{a.pick}}" style="height:36px;padding:0 14px;border-radius:999px;border:1px solid #2DD4BF;background:transparent;color:#2DD4BF;font:inherit;font-size:13px;font-weight:600">არჩევა</button>
+</div>
+</div>
+</sc-for>
+</div>
+</sc-if>
+</sc-if>
+
+<sc-if value="{{isApproved}}" hint-placeholder-val="{{ false }}">
+<div style="padding:16px 20px;border-top:1px solid rgba(255,255,255,.08);color:#86EFAC;font-size:15px;font-weight:600">✓ დადასტურებულია და გადახდილია</div>
+</sc-if>
+<sc-if value="{{isDeclined}}" hint-placeholder-val="{{ false }}">
+<div style="padding:16px 20px;border-top:1px solid rgba(255,255,255,.08);color:#FCA5A5;font-size:15px;font-weight:600">უარყოფილია · თანხა არ ჩამოჭრილა</div>
+</sc-if>
+
+<button onClick="{{toggleTrace}}" style="width:100%;display:flex;align-items:center;gap:8px;padding:13px 20px;border:0;border-top:1px solid rgba(255,255,255,.08);background:#101514;color:#8A9794;font:inherit;font-size:13px;text-align:left">
+<span style="width:6px;height:6px;border-radius:3px;background:#86EFAC"></span>
+<span style="flex:1">შემოწმებულია 7 / 7</span><span>{{traceLabel}}</span>
+</button>
+<sc-if value="{{traceOpen}}" hint-placeholder-val="{{ false }}">
+<div style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px 24px;padding:4px 20px 18px;background:#101514;font-size:13px;color:#C3CCCA">
+<span>✓ მაღაზია სანდოა</span><span>✓ ფასი მაღაზიის ხელმოწერითაა</span>
+<span>✓ კატეგორია ნებადართულია</span><span>✓ მისამართი სწორია</span>
+<span>✓ ერთ შეკვეთაზე ლიმიტი</span><span>✓ თვის ლიმიტი</span>
+<span>✓ User-მა თავად აირჩია</span><span style="color:#2DD4BF">● საჭიროა თქვენი თანხმობა</span>
+</div>
+</sc-if>
+</div>
+
+</div>
+</div>
+</main>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":900}}'>
+class Component extends DCLogic {
+constructor(p){ super(p); this.state = { sel: 0, altsOpen: true, traceOpen: false, status: 'open', cats: ['საყოფაცხოვრებო ტექნიკა', 'ურეცეპტო მედიკამენტები', 'სურსათი'], newCat: '', lim: { order: 100, month: 300, auto: 40 } }; }
+renderVals() {
+const P = [
+{ name: 'ფოლადის ჩაიდანი 1.7 ლ', shop: 'ციცინათელა', when: 'ხვალ', price: 59, img: '/_blob/d8ddec361a9e6f63d96e69fb5e60dd2b' },
+{ name: 'თეთრი ჩაიდანი 1.5 ლ', shop: 'ალვანი', when: '2 დღეში', price: 49, img: '/_blob/832901037e33d5620db6a681750c0868' },
+{ name: 'მინის ჩაიდანი 1.7 ლ', shop: 'ალვანი', when: 'ხვალ', price: 72, img: '/_blob/9d400a332dfc3fb59b441bf80b45d664' },
+{ name: 'შავი ჩაიდანი 1.7 ლ', shop: 'ალვანი', when: '3 დღეში', price: 39, img: '/_blob/656bcb5163e44d969ccdd1460d193fce' }
+];
+const s = this.state;
+const main = P[s.sel];
+const alts = P.map((p, i) => ({ ...p, pick: () => this.setState({ sel: i }) })).filter((_, i) => i !== s.sel);
+const spent = s.status === 'approved' ? 59 + main.price : 59;
+const step = (k, d) => () => this.setState({ lim: { ...s.lim, [k]: Math.max(0, s.lim[k] + d) } });
+const limits = [
+{ label: 'ერთ შეკვეთაზე', value: s.lim.order, inc: step('order', 10), dec: step('order', -10) },
+{ label: 'თვეში', value: s.lim.month, inc: step('month', 50), dec: step('month', -50) },
+{ label: 'თანხმობის გარეშე', value: s.lim.auto, inc: step('auto', 5), dec: step('auto', -5) }
+];
+const cats = s.cats.map((n, i) => ({ name: n, remove: () => this.setState({ cats: s.cats.filter((_, j) => j !== i) }) }));
+const dot = s.status === 'approved' ? '#86EFAC' : s.status === 'declined' ? '#FCA5A5' : '#2DD4BF';
+return {
+main, alts, altCount: alts.length, cats, limits, dot,
+newCat: s.newCat,
+setNewCat: (e) => this.setState({ newCat: e.target.value }),
+addCat: () => { const v = s.newCat.trim(); if (v) this.setState({ cats: [...s.cats, v], newCat: '' }); },
+altsOpen: s.altsOpen, altsOpenStr: String(s.altsOpen),
+chevron: s.altsOpen ? 'rotate(180deg)' : 'none',
+traceOpen: s.traceOpen, traceLabel: s.traceOpen ? 'დამალვა' : 'დეტალები',
+isOpen: s.status === 'open', isApproved: s.status === 'approved', isDeclined: s.status === 'declined',
+spent, spentPct: Math.min(100, Math.round(spent / s.lim.month * 100)) + '%',
+toggleAlts: () => this.setState({ altsOpen: !s.altsOpen }),
+toggleTrace: () => this.setState({ traceOpen: !s.traceOpen }),
+approve: () => this.setState({ status: 'approved', altsOpen: false }),
+decline: () => this.setState({ status: 'declined', altsOpen: false })
+};
+}
+}
+</script>
+</body>
+</html>
