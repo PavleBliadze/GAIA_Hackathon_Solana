@@ -1,0 +1,36 @@
+{
+  "at": "2026-12-05T15:39:58.731161+00:00",
+  "sandbox": true,
+  "attempts": [
+    {
+      "action": "hosted_checkout",
+      "order_id": "smoke_pay_b5c63b18f20248c4a04e6ce7bbec2be6",
+      "amount": 100
+    },
+    {
+      "action": "verification_checkout",
+      "order_id": "smoke_enr_8e0cea06bb2d4138bfb0db31cf94bf0b",
+      "amount": 100
+    }
+  ],
+  "results": [
+    {
+      "action": "hosted_checkout",
+      "order_id": "smoke_pay_b5c63b18f20248c4a04e6ce7bbec2be6",
+      "result": {
+        "checkout_url": "https://pay.flitt.com/merchants/6aa79957f6f8336b820e6c82b7634f0c/default/index.html?token=d4f6e5a6ccd15a024be21b9e857ded99849d87a3",
+        "payment_id": "1035933774",
+        "response_status": "success"
+      }
+    },
+    {
+      "action": "verification_checkout",
+      "order_id": "smoke_enr_8e0cea06bb2d4138bfb0db31cf94bf0b",
+      "result": {
+        "checkout_url": "https://pay.flitt.com/merchants/6aa79957f6f8336b820e6c82b7634f0c/default/index.html?token=fc9ae1ad55865b4c2d4793287bba583c73fc58ca",
+        "payment_id": "1035933776",
+        "response_status": "success"
+      }
+    }
+  ]
+}

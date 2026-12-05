@@ -525,6 +525,14 @@ def on_event(ev: dict) -> dict:
             audit("payments.event_unknown_op", actor="payments", subject=ev.get("operation_id"), outcome="ignored", detail=ev)
             return {"ok": True}
         prov = ev.get("provider") or {}
+        terminal = {"PAID", "DECLINED", "EXPIRED", "FAILED", "CANCELED_BEFORE_DISPATCH"}
+        if op["status"] in terminal and st != op["status"]:
+            # monotonic: a late / reordered provider event never moves a settled operation backwards
+            audit("payments.stale_event_ignored", tenant_id=op["tenant_id"], actor="payments", subject=op["operation_id"],
+                  outcome="ignored", detail={"current": op["status"], "event_status": st})
+            return {"ok": True, "ignored": True}
+        if op["status"] == st and st != "AWAITING_PAYER":
+            return {"ok": True, "duplicate_status": True}
         updates = {"status": st, "provider": dumps(prov), "updated_at": now()}
         if ev.get("checkout_url"):
             updates["checkout_url"] = ev["checkout_url"]
@@ -680,13 +688,14 @@ def _dispatch_once() -> None:
             v = r.json()
             if row["kind"] == "payment_grant":
                 st = v.get("status")
+                if v.get("checkout_url"):
+                    db.exec("UPDATE operations SET checkout_url=? WHERE operation_id=?", v["checkout_url"], row["ref"])
                 op = db.one("SELECT * FROM operations WHERE operation_id=?", row["ref"])
                 if op and op["status"] == "RESERVED":
                     on_event({"event_id": f"dispatch-{row['ref']}-{st}", "kind": "operation", "operation_id": row["ref"], "status": st,
                               "amount": v.get("amount"), "currency": v.get("currency"), "verified": False,
                               "provider": v.get("provider") or {}, "checkout_url": v.get("checkout_url")}) if st != "PAID" else None
-                    if v.get("checkout_url"):
-                        db.exec("UPDATE operations SET checkout_url=? WHERE operation_id=?", v["checkout_url"], row["ref"])
+
         elif 400 <= r.status_code < 500:
             db.exec("UPDATE outbox SET status='rejected', attempts=attempts+1, last_error=? WHERE id=?", r.text[:300], row["id"])
             if row["kind"] == "payment_grant":
@@ -696,6 +705,14 @@ def _dispatch_once() -> None:
                     _release(c, op)
                     c.execute("UPDATE proposals SET status='DECLINED', updated_at=? WHERE proposal_id=?", (now(), op["proposal_id"]))
                 audit("payments.rejected_grant", tenant_id=op["tenant_id"], subject=row["ref"], outcome="released", detail={"body": r.text[:300]})
+            else:
+                ret = db.one("SELECT * FROM returns WHERE refund_id=?", row["ref"])
+                if ret:
+                    with db.tx() as c:
+                        c.execute("UPDATE returns SET status='REFUND_FAILED', updated_at=? WHERE case_id=?", (now(), ret["case_id"]))
+                        c.execute("UPDATE proposals SET status='PAID', updated_at=? WHERE proposal_id=?", (now(), ret["proposal_id"]))
+                    audit("payments.rejected_refund", tenant_id=ret["tenant_id"], subject=row["ref"], outcome="REFUND_FAILED",
+                          detail={"body": r.text[:300], "budget": "unchanged (restored only after a verified reversal)"})
         else:
             db.exec("UPDATE outbox SET attempts=attempts+1, last_error=? WHERE id=?", r.text[:200], row["id"])
 

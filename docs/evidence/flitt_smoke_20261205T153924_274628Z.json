@@ -1,0 +1,13 @@
+{
+  "at": "2026-12-05T15:39:22.497152+00:00",
+  "sandbox": true,
+  "attempts": [
+    {
+      "action": "hosted_checkout",
+      "order_id": "smoke_pay_e009e9cd92864eba82f08d1d6afc4eea",
+      "amount": 100
+    }
+  ],
+  "results": [],
+  "error": "Sandbox credentials refused, missing configuration, or provider outcome unknown; do not retry a charge/refund blindly."
+}
