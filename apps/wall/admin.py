@@ -29,7 +29,7 @@ CATEGORY_HELP = {
     "household": "ნათურები და სახლის ყოველდღიური ნივთები",
     "appliance": "სამზარეულოსა და სახლის ტექნიკა, ჩაიდნების გარდა",
     "grocery": "ჩაი და სხვა საკვები პროდუქტები",
-    "medicine": "მხოლოდ ურეცეპტო პროდუქტები; ავტომატურად — მხოლოდ მუდმივი სიიდან",
+    "medicine": "მხოლოდ ურეცეპტო პროდუქტები; ავტომატურად, მხოლოდ მუდმივი სიიდან",
     "health_device": "თერმომეტრები და ჯანმრთელობის საზომი მოწყობილობები",
     "kids": "ბავშვის მოვლისა და ჰიგიენის ნივთები",
 }
@@ -71,7 +71,7 @@ def _apply(m: dict, categories: list[str], shops: list[str], limits: dict, categ
     if daily is None:
         daily = max(auto, m["policy"].get("auto_daily_max", auto * 100) // 100)
     if auto > order or not (auto <= daily <= 50000):
-        raise WallError("bad_limits", "ავტომატური ლიმიტი შეკვეთის ლიმიტს არ უნდა აღემატებოდეს; დღიური — ავტომატურზე ნაკლები არ უნდა იყოს", 400)
+        raise WallError("bad_limits", "ავტომატური ლიმიტი შეკვეთის ლიმიტს არ უნდა აღემატებოდეს; დღიური, ავტომატურზე ნაკლები არ უნდა იყოს", 400)
     if category_limits is not None:
         if any(k not in CATEGORY_KA or type(v) is not int or not 1 <= v <= order for k, v in category_limits.items()):
             raise WallError("bad_category_limits", "კატეგორიის ლიმიტი უნდა იყოს 1 ლარიდან ერთი შეკვეთის საერთო ლიმიტამდე", 400)

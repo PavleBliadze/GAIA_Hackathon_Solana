@@ -31,8 +31,8 @@ STATUS_TEXT = {
     "BANK_AUTH": ("საჭიროა ბანკის დადასტურება", "Bank authentication needed"),
     "PAID": ("გადახდილია", "Paid"),
     "DECLINED": ("გადახდა უარყოფილია", "Payment declined"),
-    "EXPIRED": ("ვადა გავიდა — თანხა არ ჩამოჭრილა", "Expired — no charge"),
-    "UNKNOWN": ("სტატუსი უცნობია — მოწმდება", "Status unknown – checking"),
+    "EXPIRED": ("ვადა გავიდა, თანხა არ ჩამოჭრილა", "Expired — no charge"),
+    "UNKNOWN": ("სტატუსი უცნობია, მოწმდება", "Status unknown – checking"),
     "CANCELED": ("გაუქმებულია", "Cancelled"),
     "DENIED": ("დაბლოკილია", "Blocked"),
     "DECLINED_BY_PAYER": ("უარყოფილია", "Declined by payer"),
@@ -592,7 +592,7 @@ def on_event(ev: dict) -> dict:
             _complete_order(pid, op)
             notify(m["payer"]["user_id"], op["tenant_id"], "paid", f"გადახდილია {gel(op['amount'])} (სატესტო)", f"Paid {gel(op['amount'])} (sandbox)", "/admin")
         elif st == "DECLINED" and pid:
-            notify(m["payer"]["user_id"], op["tenant_id"], "declined", "გადახდა ვერ შესრულდა — თანხა არ ჩამოჭრილა", "Payment declined — no charge", "/admin")
+            notify(m["payer"]["user_id"], op["tenant_id"], "declined", "გადახდა ვერ შესრულდა, თანხა არ ჩამოჭრილა", "Payment declined — no charge", "/admin")
         return {"ok": True}
 
 

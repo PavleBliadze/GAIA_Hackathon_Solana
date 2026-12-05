@@ -119,7 +119,7 @@ def evaluate(i: Inputs) -> Outcome:
     elif i.live_session.get("revision") != q.get("revision") or i.live_session.get("status") != "ready_for_payment":
         add(3, "signed quote", FAIL,
             f"stale: merchant now at revision {i.live_session.get('revision')} / {i.live_session.get('status')}, quote is revision {q.get('revision')}")
-        deny.append(("stale_revision", "ფასი ან პირობები შეიცვალა — საჭიროა ახალი შეთავაზება",
+        deny.append(("stale_revision", "ფასი ან პირობები შეიცვალა, საჭიროა ახალი შეთავაზება",
                      "Price or terms changed — a fresh quote is needed"))
     else:
         add(3, "signed quote", PASS, f"pinned key, revision {q['revision']} is current, expires in {(q['expires_at'] - i.now) // 60} min")
@@ -164,7 +164,7 @@ def evaluate(i: Inputs) -> Outcome:
             if not pol.get("medicine_allowed"):
                 sixfail.append(("medicine_not_allowed", "წამლის ყიდვა ამ პროფილისთვის დაუშვებელია", "Medicines are not allowed for this profile"))
             elif t.get("med_group") in ("I", "II"):
-                sixfail.append(("prescription_required", "რეცეპტური წამალი — გთხოვთ, მიმართოთ აფთიაქს",
+                sixfail.append(("prescription_required", "რეცეპტური წამალი, გთხოვთ, მიმართოთ აფთიაქს",
                                 "Prescription medicine — please use the pharmacy (e-prescription is out of scope)"))
             elif t.get("med_group") != "III":
                 sixfail.append(("unknown_classification", "წამლის კლასიფიკაცია უცნობია", "Unknown medicine classification"))
@@ -248,7 +248,7 @@ def evaluate(i: Inputs) -> Outcome:
         if i.auto_spent_today + total > pol["auto_daily_max"]:
             auto_reasons.append(("დღიური ავტომატური ლიმიტი ამოიწურა", f"Daily automatic allowance {gel(pol['auto_daily_max'])} would be exceeded"))
         if not i.saved_card_active and not auto_reasons:
-            auto_reasons.append(("შენახული სატესტო ბარათი არ არის — საჭიროა დადასტურება", "No saved test card for automatic payment"))
+            auto_reasons.append(("შენახული სატესტო ბარათი არ არის, საჭიროა დადასტურება", "No saved test card for automatic payment"))
     if ask:
         auto_reasons = ask + auto_reasons
 
@@ -260,7 +260,7 @@ def evaluate(i: Inputs) -> Outcome:
     else:
         out.decision = "AUTO"
         out.standing_entries = used_entries
-        out.reasons_ka = ["ზუსტად ეს პროდუქტი მუდმივ სიაშია — წინასწარ დაშვებულია"]
+        out.reasons_ka = ["ზუსტად ეს პროდუქტი მუდმივ სიაშია, წინასწარ დაშვებულია"]
         out.reasons_en = ["Exact item on the standing list; within automatic limits"]
         add(9, "authority", PASS, "AUTO — standing entry " + ", ".join(used_entries) + f"; today {gel(i.auto_spent_today + total)} ≤ {gel(pol['auto_daily_max'])}")
     return out

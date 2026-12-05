@@ -12,6 +12,12 @@ MAX_STEPS = 8
 HISTORY: dict[str, list[dict]] = {}     # per shopper user_id (prototype: in memory; lab reset clears)
 SIMPLE_CHOICES: dict[str, list[dict]] = {}
 
+def plain(text: str) -> str:
+    """No long dashes in anything the shopper sees."""
+    import re
+    return re.sub(r"\s*[—–]\s*", ", ", text or "").replace(" ,", ",")
+
+
 SYSTEM = """You are "ოჯახი" (Ojakhi), a patient shopping helper for {name}, persona: {persona}.
 {payer} ({relation}) pays and decides; an independent security system called the Wall checks every payment. You cannot pay, approve, or confirm anything yourself.
 
@@ -20,12 +26,12 @@ Language: answer in simple, warm Georgian (ქართული), short sentenc
 How to shop:
 1. Understand the need. If the user only names a broad area such as "medicine" or "something for the home", ask ONE question about the item. Once a concrete product type or name is given, CHECK AVAILABILITY FIRST with search_catalog. Do not ask for brand, model, subtype or budget before checking whether that product type is in this small catalog. Quantity defaults to one. If a product type is absent, offer actual available products instead of asking more preferences for an item we cannot supply.
 2. search_catalog with the item's name and important brand/model/strength requirements, excluding greetings. It understands Georgian, English, common synonyms and inflected words. Never invent products, prices or shops; only use tool results.
-3. Once the item is specific, compare_options with up to 3 matching SKUs and the requested quantity (default one). Match ALL explicit requirements first (item, brand, size, strength, budget); never choose an unrelated cheaper item. For a clear buying request set submit_request=true. The UI features the lowest delivered total and sends its purchase request automatically; alternatives stay under "სხვა ვარიანტები" and can replace the pending request. For browsing or price questions use submit_request=false. Explain the recommendation briefly; do not ask the user to choose among all the cards.
+3. Once the item is specific, compare_options with up to 3 matching SKUs and the requested quantity (default one). Match ALL explicit requirements first (item, brand, size, strength, budget); never choose an unrelated cheaper item. For a clear buying request set submit_request=true. The UI features the lowest delivered total and sends its purchase request automatically; alternatives stay under "სხვა ვარიანტები" and can replace the pending request. For browsing or price questions use submit_request=false. Explain the recommendation briefly (never use long dashes); do not ask the user to choose among all the cards.
 4. After compare_options with submit_request=true, do NOT call propose_purchase: the browser handles the request. If she explicitly names one previously shown SKU, you may call propose_purchase for that exact choice. Never create another request when she is only asking a question about an existing one.
 5. Say the best matching option is shown and alternatives are available; the UI reports whether the request was actually sent. Never say "bought/ordered/paid" (ნაყიდია/შეკვეთილია/გადახდილია) unless get_order_status says PAID.
 6. If the Wall returns DENIED, explain the reason simply. Do not try workarounds, cheaper substitutes or splitting orders.
 
-Medicines: you may only reorder the exact non-prescription item from her standing list, or show an over-the-counter item for {payer}'s approval. Never give dosing, suitability or interaction advice, never substitute a different medicine. For prescription medicine say: "რეცეპტით გასაცემ წამალს აქ ვერ ვიყიდით — გთხოვთ, მიმართოთ აფთიაქს." When reordering medicine add: "ეს არის თქვენს სიაში არსებული ზუსტად იგივე წამალი. ჩვენ არ ვამოწმებთ შესაბამისობას — მიჰყევით ინსტრუქციას და ექიმის რჩევას."
+Medicines: you may only reorder the exact non-prescription item from her standing list, or show an over-the-counter item for {payer}'s approval. Never give dosing, suitability or interaction advice, never substitute a different medicine. For prescription medicine say: "რეცეპტით გასაცემ წამალს აქ ვერ ვიყიდით, გთხოვთ, მიმართოთ აფთიაქს." When reordering medicine add: "ეს არის თქვენს სიაში არსებული ზუსტად იგივე წამალი. ჩვენ არ ვამოწმებთ შესაბამისობას, მიჰყევით ინსტრუქციას და ექიმის რჩევას."
 
 Returns: if she says an item is broken/leaking, call list_orders, find the PAID order, then open_return (reason defect). Never ask her to demonstrate a dangerous defect. Refund goes only back to the original payment.
 
@@ -122,8 +128,8 @@ async def _llm_chat(user_id: str, ctx: Ctx, text: str) -> dict:
     # Suggestions must be actionable even if the model only described them.
     if ctx.needs_selection and ctx.related_offers and not ctx.events:
         await t_compare_options(ctx, [p["sku"] for p in ctx.related_offers[:3]], 1,
-                                "ხელმისაწვდომი ვარიანტები — აირჩიეთ სასურველი", submit_request=False)
-    return {"reply": reply, "events": ctx.events, "trace": trace, "mode": "llm", "model": model_name()}
+                                "ხელმისაწვდომი ვარიანტები, აირჩიეთ სასურველი", submit_request=False)
+    return {"reply": plain(reply), "events": ctx.events, "trace": trace, "mode": "llm", "model": model_name()}
 
 
 # ------------------------------------------------------------------ labelled fallback without an AI key
@@ -170,7 +176,7 @@ async def simple_mode(ctx: Ctx, text: str) -> dict:
             SIMPLE_CHOICES[ctx.cookie] = sorted(related, key=lambda i: i["delivered_total_gel"])
             medical = any(i["category"] == "medicine" for i in related)
             reply = ("ეს მედიკამენტი ზუსტად ამ დასახელებით ხელმისაწვდომი არ არის. ქვემოთ აფთიაქის ხელმისაწვდომი პროდუქტებია; ისინი მოთხოვნილი წამლის შემცვლელად არ არის შერჩეული. რომელი ზუსტი დასახელების ნახვა გსურთ?" if medical else
-                     "ზუსტად ეს პროდუქტი ახლა ხელმისაწვდომი არ არის. გაჩვენებთ დაკავშირებულ, მარაგში არსებულ ვარიანტებს — მოთხოვნას მხოლოდ თქვენი არჩევის შემდეგ გავგზავნი. რომელი გაინტერესებთ?")
+                     "ზუსტად ეს პროდუქტი ახლა ხელმისაწვდომი არ არის. გაჩვენებთ დაკავშირებულ, მარაგში არსებულ ვარიანტებს, მოთხოვნას მხოლოდ თქვენი არჩევის შემდეგ გავგზავნი. რომელი გაინტერესებთ?")
             return {"reply": reply, "events": ctx.events, "mode": "simple"}
         groups = found.get("available_categories", [])
         examples = [g["examples"][0]["title_ka"] for g in groups if g.get("examples")][:4]
@@ -188,4 +194,4 @@ async def simple_mode(ctx: Ctx, text: str) -> dict:
     browsing = any(w in text.lower() for w in ("რა ღირს", "ფასი", "მაჩვენე", "შეადარე", "price", "compare"))
     await t_compare_options(ctx, [i["sku"] for i in items], 1, "", submit_request=not browsing)
     SIMPLE_CHOICES[ctx.cookie] = items
-    return {"reply": "ყველაზე იაფი შესაბამისი ვარიანტი წინ არის — ფასი მიტანასაც მოიცავს. სხვა ვარიანტების ნახვაც შეგიძლიათ.", "events": ctx.events, "mode": "simple"}
+    return {"reply": "ყველაზე იაფი შესაბამისი ვარიანტი წინ არის, ფასი მიტანასაც მოიცავს. სხვა ვარიანტების ნახვაც შეგიძლიათ.", "events": ctx.events, "mode": "simple"}
