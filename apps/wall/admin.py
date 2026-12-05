@@ -21,8 +21,17 @@ HERE = Path(__file__).parent
 TENANT = "t_nino"          # the family this demo onboards
 
 CATEGORY_KA = {
-    "kettle": "ჩაიდნები", "household": "საყოფაცხოვრებო", "appliance": "ტექნიკა", "grocery": "სურსათი",
-    "medicine": "ურეცეპტო მედიკამენტები", "health_device": "სამედიცინო მოწყობილობები", "kids": "საბავშვო",
+    "kettle": "ელექტრო ჩაიდნები", "household": "სახლის ნივთები", "appliance": "საყოფაცხოვრებო ტექნიკა", "grocery": "სურსათი და სასმელები",
+    "medicine": "ურეცეპტო მედიკამენტები", "health_device": "ჯანმრთელობის მოწყობილობები", "kids": "საბავშვო ნივთები",
+}
+CATEGORY_HELP = {
+    "kettle": "ელექტრო ჩაიდნები და წყლის გამაცხელებლები",
+    "household": "ნათურები და სახლის ყოველდღიური ნივთები",
+    "appliance": "სამზარეულოსა და სახლის ტექნიკა, ჩაიდნების გარდა",
+    "grocery": "ჩაი და სხვა საკვები პროდუქტები",
+    "medicine": "მხოლოდ ურეცეპტო პროდუქტები; ავტომატურად — მხოლოდ მუდმივი სიიდან",
+    "health_device": "თერმომეტრები და ჯანმრთელობის საზომი მოწყობილობები",
+    "kids": "ბავშვის მოვლისა და ჰიგიენის ნივთები",
 }
 CHECK_KA = {
     1: "სესია და ოჯახი", 2: "მონაცემების ფორმატი", 3: "მაღაზიის ხელმოწერა", 4: "მიმღები, მისამართი და ფასი",
@@ -41,13 +50,15 @@ def _settings(m: dict) -> dict:
     pol = m["policy"]
     reg = store.trusted_skus()["registry"]
     return {
-        "categories": [{"key": k, "label": v, "on": k in pol["allowed_categories"]} for k, v in CATEGORY_KA.items()],
+        "categories": [{"key": k, "label": v, "description": CATEGORY_HELP[k], "on": k in pol["allowed_categories"]} for k, v in CATEGORY_KA.items()],
         "shops": [{"id": mid, "name": r["name_ka"], "on": mid in m["trusted_merchants"]} for mid, r in reg.items()],
-        "limits": {"order": pol["hard_order_max"] // 100, "month": pol["hard_period_max"] // 100, "auto": pol["auto_order_max"] // 100},
+        "limits": {"order": pol["hard_order_max"] // 100, "month": pol["hard_period_max"] // 100, "auto": pol["auto_order_max"] // 100,
+                   "auto_daily": pol["auto_daily_max"] // 100},
+        "category_limits": {k: v // 100 for k, v in pol.get("category_order_limits", {}).items()},
     }
 
 
-def _apply(m: dict, categories: list[str], shops: list[str], limits: dict) -> dict:
+def _apply(m: dict, categories: list[str], shops: list[str], limits: dict, category_limits: dict | None = None) -> dict:
     reg = store.trusted_skus()["registry"]
     cats = [c for c in dict.fromkeys(categories) if c in CATEGORY_KA]
     shops = [s for s in dict.fromkeys(shops) if s in reg]
@@ -56,11 +67,19 @@ def _apply(m: dict, categories: list[str], shops: list[str], limits: dict) -> di
         raise WallError("bad_limits", "ლიმიტები დასაშვებ ფარგლებს გარეთაა", 400)
     if order > month:
         raise WallError("bad_limits", "ერთი შეკვეთის ლიმიტი თვის ლიმიტზე მეტი ვერ იქნება", 400)
-    auto = min(auto, order)
+    daily = limits.get("auto_daily")
+    if daily is None:
+        daily = max(auto, m["policy"].get("auto_daily_max", auto * 100) // 100)
+    if auto > order or not (auto <= daily <= 50000):
+        raise WallError("bad_limits", "ავტომატური ლიმიტი შეკვეთის ლიმიტს არ უნდა აღემატებოდეს; დღიური — ავტომატურზე ნაკლები არ უნდა იყოს", 400)
+    if category_limits is not None:
+        if any(k not in CATEGORY_KA or type(v) is not int or not 1 <= v <= order for k, v in category_limits.items()):
+            raise WallError("bad_category_limits", "კატეგორიის ლიმიტი უნდა იყოს 1 ლარიდან ერთი შეკვეთის საერთო ლიმიტამდე", 400)
+        m["policy"]["category_order_limits"] = {k: v * 100 for k, v in category_limits.items() if k in cats}
     pol = m["policy"]
     pol.update(allowed_categories=cats, medicine_allowed="medicine" in cats, hard_order_max=order * 100,
                hard_period="month", hard_period_max=month * 100, auto_order_max=auto * 100,
-               auto_daily_max=max(auto * 100, int(auto * 150)), auto_enabled=auto > 0)
+               auto_daily_max=daily * 100, auto_enabled=auto > 0)
     m["trusted_merchants"] = shops
     return m
 
@@ -137,6 +156,7 @@ class Limits(BaseModel):
     order: int
     month: int
     auto: int
+    auto_daily: int | None = None
 
 
 class SetupBody(BaseModel):
@@ -145,6 +165,7 @@ class SetupBody(BaseModel):
     categories: list[str] = Field(max_length=20)
     shops: list[str] = Field(max_length=20)
     limits: Limits
+    category_limits: dict[str, int] = Field(default_factory=dict)
 
 
 def _require_json(request: Request) -> None:
@@ -174,7 +195,7 @@ def admin_setup(body: SetupBody, request: Request):
         m = store.mandate(TENANT)
         if _onboarded(m):
             raise WallError("already_set_up", "უკვე დარეგისტრირებულია. სისტემის ხელახლა გაშვება ყველაფერს ასუფთავებს.", 409)
-        m = _apply(m, body.categories, body.shops, body.limits.model_dump())
+        m = _apply(m, body.categories, body.shops, body.limits.model_dump(), body.category_limits)
         m["onboarded"] = True
         m["payer"]["id_card"] = {"name": f"{card.first_name} {card.last_name}", "personal_no_last4": card.personal_no[-4:],
                                  "verified": "format_only_synthetic"}
@@ -193,6 +214,7 @@ class SettingsBody(BaseModel):
     categories: list[str] = Field(max_length=20)
     shops: list[str] = Field(max_length=20)
     limits: Limits
+    category_limits: dict[str, int] | None = None
 
 
 async def _payer(request: Request) -> dict:
@@ -205,7 +227,7 @@ async def _payer(request: Request) -> dict:
 async def admin_settings(body: SettingsBody, request: Request):
     s = await _payer(request)
     with engine.LOCK:
-        m = _apply(store.mandate(s["tenant_id"]), body.categories, body.shops, body.limits.model_dump())
+        m = _apply(store.mandate(s["tenant_id"]), body.categories, body.shops, body.limits.model_dump(), body.category_limits)
         store.save_mandate(s["tenant_id"], m)
     audit("admin.settings_changed", tenant_id=s["tenant_id"], actor=s["user_id"], outcome="ok",
           detail={"shops": body.shops, "categories": body.categories, **body.limits.model_dump()})

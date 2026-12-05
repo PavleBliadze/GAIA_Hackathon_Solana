@@ -18,7 +18,23 @@ from packages.contracts.config import PORTS  # noqa: E402
 ORDER = ["merchant", "payments", "wall", "agent", "gateway"]
 
 
+def busy_ports() -> list[str]:
+    import socket
+    out = []
+    for s in ORDER:
+        with socket.socket() as sock:
+            sock.settimeout(0.3)
+            if sock.connect_ex(("127.0.0.1", PORTS[s])) == 0:
+                out.append(f"{s} :{PORTS[s]}")
+    return out
+
+
 def main() -> None:
+    busy = busy_ports()
+    if busy:
+        print("Already in use: " + ", ".join(busy) + ".\nAn earlier run is probably still going; stop it first (Ctrl+C there, "
+              "or end its python.exe processes), then start again.")
+        sys.exit(1)
     subprocess.check_call([sys.executable, str(ROOT / "scripts" / "gen_keys.py")])  # no-op unless a shop key is missing
     if "--keep" not in sys.argv:
         for f in (ROOT / "data").glob("*.db*"):

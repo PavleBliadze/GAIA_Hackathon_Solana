@@ -176,6 +176,12 @@ def evaluate(i: Inputs) -> Outcome:
     if total > pol["hard_order_max"]:
         sixfail.append(("hard_order_limit", f"შეკვეთის ლიმიტი {gel(pol['hard_order_max'])} გადაჭარბებულია",
                         f"Over the per-order limit of {gel(pol['hard_order_max'])}"))
+    for category in {t["category"] for _, t in cats}:
+        cap = pol.get("category_order_limits", {}).get(category)
+        # The category cap covers the delivered order total, as described in settings.
+        if cap is not None and total > cap:
+            sixfail.append(("category_order_limit", f"კატეგორიის ლიმიტი ({gel(cap)}, მიტანის ჩათვლით) გადაჭარბებულია",
+                            f"Over the {category} delivered-order limit of {gel(cap)}"))
     if i.period_spent + total > pol["hard_period_max"]:
         sixfail.append(("hard_period_limit",
                         f"{'კვირის' if pol['hard_period'] == 'week' else 'თვის'} ბიუჯეტი ({gel(pol['hard_period_max'])}) არ ჰყოფნის",

@@ -53,7 +53,7 @@ async function post(path,body){const r=await fetch(path,{method:'POST',headers:{
   let j={};try{j=await r.json()}catch(_){}if(!r.ok){throw new Error((j.detail&&j.detail.message)||'ვერ მოხერხდა')}return j}
 
 // ================================================================ welcome (first run)
-const W={step:0,id:{first_name:'',last_name:'',personal_no:'',birth_date:''},shops:new Set(),cats:new Set(),limits:{order:100,month:300,auto:40},err:''};
+const W={step:0,id:{first_name:'',last_name:'',personal_no:'',birth_date:''},shops:new Set(),cats:new Set(),limits:{order:100,month:300,auto:40,auto_daily:60},category_limits:{},err:''};
 function bars(n){return '<div class="steps" aria-hidden="true">'+[1,2,3,4].map(i=>`<span class="${i<=n?'on':''}"></span>`).join('')+'</div>'}
 function renderWelcome(){const c=$('wcard');const st=W.step;let h='';
   if(st===0)h=`<div class="logo" style="width:56px;height:56px"></div><h1>მოგესალმებით</h1><p class="sub">რამდენიმე ნაბიჯში დააყენეთ, სად და რამდენით შეუძლია User-ს ყიდვა. ყოველი სხვა შესყიდვა თქვენს დადასტურებას დაელოდება.</p>
@@ -70,22 +70,36 @@ function renderWelcome(){const c=$('wcard');const st=W.step;let h='';
     <div class="idcard"><div class="row"><span>პირადობის მოწმობა</span><span>✓</span></div><b>${esc(W.id.first_name+' '+W.id.last_name)}</b>
     <div class="row"><span>•••••••${esc(W.id.personal_no.slice(-4))}</span><span>${esc(W.id.birth_date)}</span></div></div>
     <div class="wnav"><button class="btn primary" data-go="3">გაგრძელება</button></div>`;
-  if(st===3)h=bars(2)+`<h1>სანდო მაღაზიები</h1><p class="sub">მხოლოდ ამ მაღაზიებიდან შეიძლება ყიდვა.</p>
+  if(st===3)h=bars(2)+`<h1>კომპანიების დამატება</h1><p class="sub">დაამატეთ კომპანიები, საიდანაც გსურთ ავტომატური შესყიდვების განხორციელება. ავტომატურად შეძენა იმოქმედებს მხოლოდ თქვენს მიერ დაშვებული ნივთებისა და ლიმიტების ფარგლებში.</p>
     <div class="sec">${S.shops.map(s=>`<button class="choice" data-shop="${s.id}" aria-pressed="${W.shops.has(s.id)}"><span class="t"><b>${esc(s.name)}</b><small>${s.id==='m_gpc'?'აფთიაქი':'ტექნიკა და სახლი'}</small></span><span class="toggle" aria-hidden="true" style="pointer-events:none" aria-pressed="${W.shops.has(s.id)}"></span></button>`).join('')}</div>
     <div class="err">${esc(W.err)}</div>
     <div class="wnav"><button class="btn soft" data-go="2">უკან</button><button class="btn primary" data-next="4">გაგრძელება</button></div>`;
-  if(st===4)h=bars(3)+`<h1>კატეგორიები</h1><p class="sub">რა ტიპის ნივთების ყიდვა შეიძლება.</p>
-    <div class="chip-row">${S.categories.map(c=>`<button class="chipbtn" data-cat="${c.key}" aria-pressed="${W.cats.has(c.key)}">${esc(c.label)}</button>`).join('')}</div>
+  if(st===4)h=bars(3)+`<h1>რისი ყიდვა შეიძლება?</h1><p class="sub">აირჩიეთ სასურველი კატეგორიები. თითოეულს შემდეგ ნაბიჯზე საკუთარი ლიმიტიც შეგიძლიათ დაუწესოთ.</p>
+    <div class="category-grid">${S.categories.map(c=>`<button class="choice" data-cat="${c.key}" aria-pressed="${W.cats.has(c.key)}"><span class="t"><b>${esc(c.label)}</b><small>${esc(c.description)}</small></span><span class="category-check" aria-hidden="true">${W.cats.has(c.key)?'✓':'+'}</span></button>`).join('')}</div>
+    <p class="offer-note">არჩეულია ${W.cats.size} კატეგორია. კატეგორიის დაშვება ყველა ნივთის ავტომატურ შეძენას არ ნიშნავს.</p>
     <div class="err">${esc(W.err)}</div>
     <div class="wnav"><button class="btn soft" data-go="3">უკან</button><button class="btn primary" data-next="5">გაგრძელება</button></div>`;
-  if(st===5)h=bars(4)+`<h1>ლიმიტები</h1><p class="sub">ლიმიტზე მეტი შესყიდვა იბლოკება. თანხმობის გარეშე მხოლოდ მუდმივი სიის ნივთები ყიდულობს.</p>
-    <div class="sec">${limitRows(W.limits,'w')}</div><div class="err" id="err">${esc(W.err)}</div>
+  if(st===5)h=bars(4)+`<h1>შესყიდვების ლიმიტები</h1><p class="sub">აირჩიეთ საწყისი ვარიანტი ან ჩაწერეთ საკუთარი თანხები. ყველა ლიმიტი მიტანასაც მოიცავს.</p>
+    <div class="chip-row">${[['careful','მცირე ბიუჯეტი'],['everyday','ყოველდღიური'],['flexible','მეტი თავისუფლება']].map(([k,l])=>`<button class="chipbtn" data-preset="${k}">${l}</button>`).join('')}</div>
+    <div class="sec">${limitRows(W.limits,'w')}</div>
+    <details class="other-options"><summary>კატეგორიების ცალკე ლიმიტები</summary><p class="offer-note">ერთ შეკვეთაზე, მიტანის ჩათვლით. ცარიელი ველი საერთო ლიმიტს იყენებს.</p>${categoryRows(S.categories.filter(c=>W.cats.has(c.key)),W.category_limits,W.limits.order,'w')}</details>
+    <p class="offer-note">შეკვეთისა და თვის ლიმიტის გადაჭარბება შესყიდვას ბლოკავს. ავტომატური ლიმიტის გადაჭარბებისას მოთხოვნა თქვენს დადასტურებას დაელოდება. ავტომატურად მხოლოდ მუდმივი სიის ნივთები შეიძინება, დამატებული ბარათით. 0 ₾ ავტომატურ შეძენას გამორთავს.</p>
+    <div class="err" id="err">${esc(W.err)}</div>
     <div class="wnav"><button class="btn soft" data-go="4">უკან</button><button class="btn primary" id="finish">დასრულება</button></div>`;
   c.innerHTML=h;const f=c.querySelector('input,button.primary');if(f&&st!==0)f.focus()}
-function limitRows(L,p){return [['order','ერთ შეკვეთაზე',10],['month','თვეში',50],['auto','თანხმობის გარეშე',5]].map(([k,l,stp])=>`
-  <div class="limit"><div class="t"><span>${l}</span><b>${L[k]} ₾</b></div><div class="st">
-  <button data-lim="${p}:${k}:${-stp}" aria-label="${l}: შემცირება">−</button><button data-lim="${p}:${k}:${stp}" aria-label="${l}: გაზრდა">+</button></div></div>`).join('')}
-function bump(L,k,d){L[k]=Math.max(k==='auto'?0:10,L[k]+d);if(L.auto>L.order)L.auto=L.order;if(L.order>L.month)L.order=L.month}
+const LIMITS=[['month','თვის ბიუჯეტი',50,1,50000,'ყველა შესყიდვის ჯამი'],['order','ერთი შეკვეთა',10,1,5000,'მაქსიმუმი, მიტანის ჩათვლით'],['auto','ავტომატურად · შეკვეთა',5,0,1000,'მხოლოდ მუდმივი სიიდან · 0 = გამორთული'],['auto_daily','ავტომატურად · დღეში',10,0,50000,'დღის ავტომატური შესყიდვების ჯამი']];
+function limitRows(L,p){return LIMITS.map(([k,l,step,min,max,hint])=>`
+  <div class="limit limit-edit"><div class="t"><label for="${p}-${k}">${l}</label><small>${hint}</small><div class="money-input"><input id="${p}-${k}" type="number" inputmode="numeric" min="${min}" max="${max}" step="1" value="${L[k]}" data-limit="${k}" data-scope="${p}"><span>₾</span></div></div><div class="st">
+  <button data-lim="${p}:${k}:${-step}" aria-label="${l}: შემცირება">−</button><button data-lim="${p}:${k}:${step}" aria-label="${l}: გაზრდა">+</button></div></div>`).join('')}
+function categoryRows(cats,values,order,p){return cats.map(c=>`<div class="category-limit"><label for="${p}-cat-${c.key}">${esc(c.label)}</label><div class="money-input"><input id="${p}-cat-${c.key}" type="number" inputmode="numeric" min="1" max="${order}" step="1" placeholder="${order}" value="${values[c.key]??''}" data-category-limit="${c.key}" data-scope="${p}"><span>₾</span></div></div>`).join('')}
+function limitError(L,C={}){for(const[k,l,step,min,max]of LIMITS)if(!Number.isInteger(L[k])||L[k]<min||L[k]>max)return `${l}: მიუთითეთ მთელი თანხა ${min}–${max} ₾`;
+  if(L.order>L.month)return 'ერთი შეკვეთის ლიმიტი თვის ბიუჯეტზე მეტი ვერ იქნება';if(L.auto>L.order)return 'ავტომატური ლიმიტი ერთი შეკვეთის ლიმიტზე მეტი ვერ იქნება';if(L.auto_daily<L.auto)return 'დღიური ავტომატური ლიმიტი ერთი ავტომატური შეკვეთის ლიმიტზე ნაკლები ვერ იქნება';
+  if(Object.values(C).some(v=>!Number.isInteger(v)||v<1||v>L.order))return 'კატეგორიის ლიმიტი უნდა იყოს 1 ლარიდან ერთი შეკვეთის საერთო ლიმიტამდე';return ''}
+function bump(L,k,d){const row=LIMITS.find(r=>r[0]===k);L[k]=Math.max(row[3],Math.min(row[4],L[k]+d))}
+function readLimitInput(e){const t=e.target,p=t.dataset.scope;if(!p)return;const state=p==='w'?W:S;if(t.dataset.limit)state.limits[t.dataset.limit]=t.value===''?NaN:Number(t.value);
+  else if(t.dataset.categoryLimit){if(t.value==='')delete state.category_limits[t.dataset.categoryLimit];else state.category_limits[t.dataset.categoryLimit]=Number(t.value)}else return;
+  const err=limitError(state.limits,state.category_limits);if(p==='w'){W.err=err;if($('err'))$('err').textContent=err}else if(err)toast(err);else saveSettings()}
+$('wcard').addEventListener('input',readLimitInput);$('side').addEventListener('change',readLimitInput);
 function readId(){W.id={first_name:$('fn').value.trim(),last_name:$('ln').value.trim(),personal_no:$('pn').value.trim(),birth_date:$('bd').value}}
 $('wcard').addEventListener('click',async e=>{const b=e.target.closest('button');if(!b)return;W.err='';
   if(b.dataset.go){if(W.step===1)readId();W.step=+b.dataset.go;return renderWelcome()}
@@ -96,11 +110,12 @@ $('wcard').addEventListener('click',async e=>{const b=e.target.closest('button')
     else{const a=(Date.now()-new Date(i.birth_date))/31557600000;if(a<18||a>120)W.err='მფლობელი სრულწლოვანი უნდა იყოს'}
     if(W.err)return renderWelcome();b.disabled=true;b.textContent='მოწმდება…';setTimeout(()=>{W.step=2;renderWelcome()},900);return}
   if(b.dataset.shop){const id=b.dataset.shop;W.shops.has(id)?W.shops.delete(id):W.shops.add(id);return renderWelcome()}
-  if(b.dataset.cat){const k=b.dataset.cat;W.cats.has(k)?W.cats.delete(k):W.cats.add(k);return renderWelcome()}
+  if(b.dataset.cat){const k=b.dataset.cat;if(W.cats.has(k)){W.cats.delete(k);delete W.category_limits[k]}else W.cats.add(k);return renderWelcome()}
   if(b.dataset.next){if(W.step===3&&!W.shops.size)W.err='აირჩიეთ მინიმუმ ერთი მაღაზია';else if(W.step===4&&!W.cats.size)W.err='აირჩიეთ მინიმუმ ერთი კატეგორია';else W.step=+b.dataset.next;return renderWelcome()}
-  if(b.dataset.lim){const[,k,d]=b.dataset.lim.split(':');bump(W.limits,k,+d);return renderWelcome()}
-  if(b.id==='finish'){b.disabled=true;try{await fetch('/admin/api/setup',{method:'POST',headers:{'Content-Type':'application/json'},
-      body:JSON.stringify({id_card:W.id,shops:[...W.shops],categories:[...W.cats],limits:W.limits})}).then(async r=>{if(!r.ok){const j=await r.json();throw new Error(j.detail&&j.detail.message||'ვერ მოხერხდა')}});
+  if(b.dataset.preset){W.limits={careful:{order:50,month:200,auto:20,auto_daily:30},everyday:{order:100,month:300,auto:40,auto_daily:60},flexible:{order:200,month:1000,auto:80,auto_daily:120}}[b.dataset.preset];W.err=limitError(W.limits,W.category_limits);return renderWelcome()}
+  if(b.dataset.lim){const[,k,d]=b.dataset.lim.split(':');bump(W.limits,k,+d);W.err=limitError(W.limits,W.category_limits);return renderWelcome()}
+  if(b.id==='finish'){W.err=limitError(W.limits,W.category_limits);if(W.err)return renderWelcome();b.disabled=true;try{await fetch('/admin/api/setup',{method:'POST',headers:{'Content-Type':'application/json'},
+      body:JSON.stringify({id_card:W.id,shops:[...W.shops],categories:[...W.cats],limits:W.limits,category_limits:W.category_limits})}).then(async r=>{if(!r.ok){const j=await r.json();throw new Error(j.detail&&j.detail.message||'ვერ მოხერხდა')}});
       $('welcome').hidden=true;load()}catch(x){W.err=x.message;renderWelcome()}}});
 
 // ================================================================ app
@@ -110,7 +125,8 @@ const STATUS={AWAITING_SHOPPER_ACCEPTANCE:['wait','User-ს ეკითხე�
   RETURN_REVIEW:['wait','დაბრუნება განიხილება'],DENIED:['bad','დაიბლოკა']};
 function renderSide(){
   const on=S.categories.filter(c=>c.on), off=S.categories.filter(c=>!c.on);
-  $('cats').innerHTML=on.map(c=>`<div class="item on" style="margin-bottom:6px"><span class="t"><span>${esc(c.label)}</span></span><button class="x" data-rmcat="${c.key}" aria-label="${esc(c.label)}: წაშლა">${ICON.x}</button></div>`).join('')||'<p style="color:var(--muted);font-size:13px;margin:0 4px">არცერთი</p>';
+  $('cats').innerHTML=on.map(c=>`<div class="item on" style="margin-bottom:6px"><span class="t"><span>${esc(c.label)}</span><small>${esc(c.description)}</small></span><button class="x" data-rmcat="${c.key}" aria-label="${esc(c.label)}: წაშლა">${ICON.x}</button></div>`).join('')||'<p style="color:var(--muted);font-size:13px;margin:0 4px">არცერთი</p>';
+  $('cats').innerHTML+=`<details class="other-options"><summary>კატეგორიის ლიმიტები</summary><p class="offer-note">ერთ შეკვეთაზე, მიტანით. ცარიელი = საერთო ლიმიტი.</p>${categoryRows(on,S.category_limits,S.limits.order,'s')}</details>`;
   $('catAdd').innerHTML=off.length?off.map(c=>`<option value="${c.key}">${esc(c.label)}</option>`).join(''):'<option value="">ყველა დამატებულია</option>';
   $('catAdd').disabled=$('catAddBtn').disabled=!off.length;
   $('limits').innerHTML=limitRows(S.limits,'s');
@@ -120,10 +136,11 @@ function renderSide(){
     :'<button class="btn soft" id="addCard" style="width:100%;height:44px;font-size:14px">ბარათის დამატება</button>';
 }
 function saveSettings(){clearTimeout(saveTimer);saveTimer=setTimeout(async()=>{try{
-  const j=await post('/admin/api/settings',{categories:S.categories.filter(c=>c.on).map(c=>c.key),shops:S.shops.filter(s=>s.on).map(s=>s.id),limits:S.limits});
-  S=j;renderSide()}catch(x){toast(x.message);load()}},350)}
+  const error=limitError(S.limits,S.category_limits);if(error){toast(error);return}
+  const j=await post('/admin/api/settings',{categories:S.categories.filter(c=>c.on).map(c=>c.key),shops:S.shops.filter(s=>s.on).map(s=>s.id),limits:S.limits,category_limits:S.category_limits});
+  S=j;renderSide()}catch(x){toast(x.message);saveTimer=null;load()}finally{saveTimer=null}},350)}
 $('side').addEventListener('click',async e=>{const b=e.target.closest('button');if(!b||!S)return;
-  if(b.dataset.rmcat){S.categories.find(c=>c.key===b.dataset.rmcat).on=false;renderSide();saveSettings()}
+  if(b.dataset.rmcat){S.categories.find(c=>c.key===b.dataset.rmcat).on=false;delete S.category_limits[b.dataset.rmcat];renderSide();saveSettings()}
   if(b.id==='catAddBtn'){const k=$('catAdd').value;if(k){S.categories.find(c=>c.key===k).on=true;renderSide();saveSettings()}}
   if(b.dataset.shop){const s=S.shops.find(x=>x.id===b.dataset.shop);s.on=!s.on;renderSide();saveSettings()}
   if(b.dataset.lim){const[,k,d]=b.dataset.lim.split(':');bump(S.limits,k,+d);renderSide();saveSettings()}
@@ -168,6 +185,7 @@ $('reqs').addEventListener('click',async e=>{const b=e.target.closest('button');
       lastJson='';await load()}catch(x){toast(x.message);lastJson='';load()}}});
 
 async function load(){let r;try{r=await fetch('/admin/api/state',{cache:'no-store'})}catch(_){return}
+  if(document.activeElement?.matches('#side input')||saveTimer)return;
   if(r.status===401){location.href='/enter/admin';return}
   const txt=await r.text();if(txt===lastJson)return;lastJson=txt;S=JSON.parse(txt);
   if(!S.onboarded){$('app').hidden=true;if($('welcome').hidden){$('welcome').hidden=false;renderWelcome()}return}

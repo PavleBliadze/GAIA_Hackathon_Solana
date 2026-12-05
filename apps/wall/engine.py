@@ -273,6 +273,39 @@ def shopper_confirm(pid: str, sess: dict, auth_hash: str) -> dict:
         return _decide_after_consent(pid, actor=sess["user_id"])
 
 
+def shopper_change_option(pid: str, sess: dict, alt_index: int, auth_hash: str, current_hash: str) -> dict:
+    """Replace a pending request atomically; invalidate any previous payer consent."""
+    with LOCK:
+        p = _expire_if_needed(get(pid))
+        _ensure_owned(p, sess, "shopper")
+        if p["status"] not in ("AWAITING_SHOPPER_CONFIRMATION", "AWAITING_PAYER_APPROVAL"):
+            raise WallError("bad_state", "ამ ეტაპზე მოთხოვნის შეცვლა აღარ შეიძლება", 409)
+        if current_hash != p["authority_hash"]:
+            raise WallError("authority_mismatch", "მოთხოვნა შეიცვალა. განაახლეთ გვერდი", 409)
+        alts = loads(p["alternatives"])
+        if not 0 <= alt_index < len(alts):
+            raise WallError("bad_alternative", "ეს ვარიანტი მიუწვდომელია", 400)
+        selected = alts[alt_index]
+        inp, q = build_inputs(p["tenant_id"], selected["quote"], exclude_proposal=pid)
+        if q:
+            inp.risk_flags, _ = risk_for(q)
+        out = evaluate(inp)
+        if out.decision == "DENY":
+            raise WallError("alternative_denied", "; ".join(out.reasons_ka), 409)
+        cur = authority_hash(p["tenant_id"], q)
+        if cur != auth_hash:
+            raise WallError("authority_mismatch", "ვარიანტის პირობები შეიცვალა. განაახლეთ გვერდი", 409)
+        original = loads(p["primary_doc"])
+        original.update(eligible=True, authority_hash=p["authority_hash"])
+        alts[alt_index] = original
+        _save(pid, primary_doc=dumps(selected), alternatives=dumps(alts), active_index=-1,
+              suggested=0, payer_approved=None, shopper_confirmed=cur, authority_hash=cur,
+              expires_at=q["expires_at"], status="AWAITING_SHOPPER_CONFIRMATION")
+        audit("shopper.changed_option", tenant_id=p["tenant_id"], actor=sess["user_id"], subject=pid,
+              outcome="ok", detail={"checkout_id": q["checkout_id"], "old_authority_invalidated": True})
+        return _decide_after_consent(pid, actor=sess["user_id"])
+
+
 def _decide_after_consent(pid: str, actor: str) -> dict:
     p = get(pid)
     act = _active(p)

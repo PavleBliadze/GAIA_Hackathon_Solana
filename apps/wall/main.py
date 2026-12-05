@@ -131,6 +131,19 @@ class SuggestionBody(Strict):
     csrf: str | None = None
 
 
+class ChangeOptionBody(Strict):
+    alt_index: int = Field(ge=0, le=1)
+    authority_hash: str
+    current_hash: str
+
+
+@app.post("/w/shopper/p/{pid}/option")
+async def shopper_option(pid: str, body: ChangeOptionBody, request: Request):
+    s = auth.require(request, "shopper")
+    await auth.check_csrf(request, s)
+    return engine.shopper_change_option(pid, s, body.alt_index, body.authority_hash, body.current_hash)
+
+
 @app.get("/w/shopper/state")
 def shopper_state(request: Request):
     s = auth.require(request, "shopper")

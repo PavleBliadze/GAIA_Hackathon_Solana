@@ -130,7 +130,7 @@ def _quote_view(cs: dict) -> dict:
             "delivery_date": q["delivery_date"]}
 
 
-async def t_compare_options(ctx: Ctx, skus: list[str], quantity: int = 1, note_ka: str = "") -> dict:
+async def t_compare_options(ctx: Ctx, skus: list[str], quantity: int = 1, note_ka: str = "", submit_request: bool = False) -> dict:
     """Creates exact signed quotes for up to 3 options and SHOWS them to the shopper as big tappable cards."""
     skus = list(dict.fromkeys(skus))[:3]
     out, errors = [], []
@@ -145,9 +145,9 @@ async def t_compare_options(ctx: Ctx, skus: list[str], quantity: int = 1, note_k
             errors.append({"sku": s, "error": str(e)[:120]})
     out.sort(key=lambda x: x["total_gel"])
     if out:
-        ctx.events.append({"type": "options", "note_ka": note_ka[:200], "items": out})
+        ctx.events.append({"type": "options", "note_ka": note_ka[:200], "items": out, "submit_request": submit_request})
     return {"shown_to_shopper": out, "errors": errors,
-            "next": "Ask the shopper which one she wants (she can tap a card). Then call propose_purchase."}
+            "next": "The cheapest matching offer is featured, with alternatives collapsed. If submit_request is true, the browser sends this request; do not call propose_purchase again. Do not claim payment succeeded."}
 
 
 async def t_propose_purchase(ctx: Ctx, sku: str, quantity: int = 1, alternative_skus: list[str] | None = None,
@@ -211,7 +211,7 @@ TOOLS = {
     "get_product": (t_get_product, "Typed details of one product.", {"sku": {"type": "string"}}),
     "compare_options": (t_compare_options, "Get exact signed quotes for up to 3 SKUs and show them to the shopper as cards.", {
         "skus": {"type": "array", "items": {"type": "string"}, "maxItems": 3}, "quantity": {"type": "integer", "minimum": 1, "maximum": 10},
-        "note_ka": {"type": "string"}}),
+        "note_ka": {"type": "string"}, "submit_request": {"type": "boolean", "description": "True only for a clear purchase request with a sufficiently specific item; false for browsing/comparison."}}),
     "propose_purchase": (t_propose_purchase, "Send the shopper's CHOSEN item to the independent Wall (with up to 2 alternatives for the payer). Only after she clearly chose.", {
         "sku": {"type": "string"}, "quantity": {"type": "integer", "minimum": 1, "maximum": 10},
         "alternative_skus": {"type": "array", "items": {"type": "string"}, "maxItems": 2},
