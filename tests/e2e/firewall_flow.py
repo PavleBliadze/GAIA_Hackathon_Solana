@@ -25,7 +25,7 @@ def main():
     folder = ROOT / "data" / ("firewall-smoke-" + str(time.time_ns()))
     folder.mkdir(parents=True)
     env = dict(os.environ, PYTHONPATH=str(ROOT), PYTHONIOENCODING="utf-8", OPENAI_API_KEY="", OJK_CLASSIFIER="0",
-               OJK_ENABLE_LAB="1", OJAKHI_DATA_DIR=str(folder), PUBLIC_BASE_URL=BASE)
+               OJK_ENABLE_LAB="1", VERIPAY_DATA_DIR=str(folder), PUBLIC_BASE_URL=BASE)
     executable = sys.executable
     if os.name == "nt":
         executable = sys._base_executable
@@ -87,7 +87,7 @@ def main():
             assert "FW_CANARY" not in r.text and not r.json().get("events")
             passed("private chat canary never reaches shopping tools")
             agent_token = (ROOT / "secrets/agent/service_token").read_text().strip()
-            service_headers = {"X-Ojakhi-Service": "agent", "X-Ojakhi-Service-Token": agent_token}
+            service_headers = {"X-VeriPay-Service": "agent", "X-VeriPay-Service-Token": agent_token}
             assert client.get(env["OJK_MERCHANT_URL"] + "/catalog/search?q=tea", headers=service_headers).status_code == 401
             assert client.get(env["OJK_WALL_URL"] + "/internal/agent/context", headers=service_headers).status_code == 401
             passed("agent credentials cannot bypass broker to merchant or control")

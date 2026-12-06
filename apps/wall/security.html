@@ -1,6 +1,6 @@
 <!doctype html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Security · Ojakhi</title><link rel="preconnect" href="https://fonts.googleapis.com"><link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Noto+Sans+Georgian:wght@400;500;600;700&display=swap" rel="stylesheet">
+<title>Security · VeriPay</title><link rel="preconnect" href="https://fonts.googleapis.com"><link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Noto+Sans+Georgian:wght@400;500;600;700&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="/static/app.css"><link rel="icon" href="/static/icon.svg"><script src="/static/shell.js"></script>
 <style>
 .conn{display:inline-flex;align-items:center;gap:8px;height:40px;padding:0 14px;border-radius:10px;border:1px solid var(--line);background:var(--surface);font-size:13px;color:var(--ok);white-space:nowrap}
@@ -43,11 +43,11 @@
 <div class="layout">
   <div class="scrim" id="scrim"></div>
   <aside class="side" id="side" aria-label="Navigation">
-    <a class="sb-brand" href="/"><span class="logo" aria-hidden="true"></span><span class="t"><b>Ojakhi</b><small>Security · read-only</small></span></a>
+    <a class="sb-brand" href="/"><span class="logo" aria-hidden="true"></span><span class="t"><b>VeriPay</b><small>Security · read-only</small></span></a>
     <nav class="sec" aria-label="Views" style="gap:4px">
       <a class="nav-item" href="#overview" data-view-link="overview" data-title="Security" data-sub="Evidence from the broker, the Wall and the payment lifecycle, recorded as it happens."><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 10.5 12 3l9 7.5V20a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/></svg><span class="txt">Overview</span><span class="nbadge red" id="navInc" hidden></span></a>
       <a class="nav-item" href="#timeline" data-view-link="timeline" data-title="Timeline" data-sub="Every recorded decision, newest first. Missing steps mean not run, not passed."><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 6h13M8 12h13M8 18h13M3 6h.01M3 12h.01M3 18h.01"/></svg><span class="txt">Timeline</span></a>
-      <a class="nav-item" href="#coverage" data-view-link="coverage" data-title="Test coverage" data-sub="Checked against the code on this branch. Every Protected row has a test or a lab card behind it."><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 11l3 3 8-8"/><path d="M20 12v7a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h9"/></svg><span class="txt">Test coverage</span></a>
+      <a class="nav-item" href="#coverage" data-view-link="coverage" data-title="Test coverage" data-sub="Each example was run through the real code. Rule = pattern or schema. Wall policy = the deterministic payment check."><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 11l3 3 8-8"/><path d="M20 12v7a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h9"/></svg><span class="txt">Test coverage</span></a>
     </nav>
     <div class="sb-label">Apps</div>
     <a class="nav-item" href="/app"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12a8 8 0 0 1-11.6 7.1L4 20l1-4.6A8 8 0 1 1 21 12z"/></svg><span class="txt">User</span></a>
@@ -57,7 +57,7 @@
     <div class="sb-foot"><button class="nav-item" data-collapse aria-label="Collapse sidebar"><span class="flip"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M11 17l-5-5 5-5M18 17l-5-5 5-5"/></svg></span><span class="txt">დამალვა</span></button></div>
   </aside>
   <main class="main">
-    <div class="sandbox-band">SANDBOX · დამოუკიდებელი უსაფრთხოების კონტროლი · No real money</div>
+    <div class="sandbox-band">SANDBOX · Independent security control · No real money</div>
     <header class="hdr"><button class="iconbtn menu-btn" id="menuBtn" aria-label="Menu"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h16"/></svg></button>
       <div class="ttl"><h1 id="viewTitle">Security</h1><p id="viewSub">Evidence from the broker, the Wall and the payment lifecycle, recorded as it happens.</p></div>
       <span class="conn" id="connection" role="status">Connecting…</span>
@@ -83,13 +83,13 @@
       <section class="view" data-view="coverage" hidden>
         <div class="cov-summary" id="covSummary"></div>
         <div class="cov" id="fwMatrix"></div>
-        <p class="note">Detection is rule-based keyword and pattern matching. Llama Prompt Guard 2 is not installed and there is no named-entity recogniser.</p>
+        <p class="note">Every detection above is a rule. The only model, an optional OpenAI classifier for shop text, runs only when an API key is set. Prompt Guard is not installed.</p>
       </section>
     </div>
   </main>
 </div>
 <script src="/static/coverage.js"></script><script>
-(function(){const c=ojkRenderCoverage(document.getElementById('fwMatrix'));const s=document.getElementById('covSummary');const total=OJK_COVERAGE.length;
+(function(){const c=vpRenderCoverage(document.getElementById('fwMatrix'));const s=document.getElementById('covSummary');const total=VP_COVERAGE.length;
 for(const [k,l,tone] of [['protected','Protected','green'],['partial','Partial','orange'],['gap','Not yet','red']]){
   const w=document.createElement('span'),b=document.createElement('b'),d=document.createElement('span');b.textContent=c[k];d.className='cov-chip '+k;d.textContent=l;w.append(b,d);s.append(w);
   const row=document.createElement('div');row.className='qs-row';const top=document.createElement('div');top.className='top';const n=document.createElement('span'),v=document.createElement('b');

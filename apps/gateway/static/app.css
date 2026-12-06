@@ -350,3 +350,13 @@ h1,h2,h3{letter-spacing:-.01em}
 }
 @media(max-width:540px){.category-grid{grid-template-columns:1fr}.request-summary{padding:12px}.stat-grid{grid-template-columns:1fr}}
 @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+
+/* firewall coverage rows: example, what caught it, result */
+.cov-ex{margin:0;padding:10px 12px;border-radius:10px;background:var(--surface-2);font-size:15px;line-height:1.45;color:var(--text);font-family:"Noto Sans Georgian","Inter",sans-serif}
+.cov-by{display:flex;align-items:center;gap:10px;font-size:14px;color:var(--second)}
+.cov-kind{flex:none;font-size:11px;font-weight:600;text-transform:uppercase;letter-spacing:.04em;padding:3px 8px;border-radius:6px}
+.k-rule{background:var(--accent-soft);color:var(--accent)}
+.k-wall{background:var(--violet-soft);color:var(--violet)}
+.k-model{background:var(--ok-soft);color:var(--ok)}
+.cov-res{display:flex;align-items:baseline;gap:8px;font-size:14px;font-weight:600;color:var(--text)}
+.cov-arrow{color:var(--muted);font-weight:400}

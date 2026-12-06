@@ -42,8 +42,8 @@ def test_flitt_signature_known_vector():
 
 def test_service_auth():
     allowed = {"wall": token_hash("tok")}
-    assert check_service({"X-Ojakhi-Service": "wall", "X-Ojakhi-Service-Token": "tok"}, allowed) == "wall"
+    assert check_service({"X-VeriPay-Service": "wall", "X-VeriPay-Service-Token": "tok"}, allowed) == "wall"
     with pytest.raises(SecurityError):
-        check_service({"X-Ojakhi-Service": "wall", "X-Ojakhi-Service-Token": "bad"}, allowed)
+        check_service({"X-VeriPay-Service": "wall", "X-VeriPay-Service-Token": "bad"}, allowed)
     with pytest.raises(SecurityError):
-        check_service({"X-Ojakhi-Service": "agent", "X-Ojakhi-Service-Token": "tok"}, allowed)
+        check_service({"X-VeriPay-Service": "agent", "X-VeriPay-Service-Token": "tok"}, allowed)

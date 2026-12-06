@@ -12,7 +12,7 @@ TOKENS = {name: f"synthetic-test-{name}" for name in ("firewall", "wall", "gatew
 
 
 def headers(caller="firewall", key=None):
-    result = {"X-Ojakhi-Service": caller, "X-Ojakhi-Service-Token": TOKENS.get(caller, "wrong")}
+    result = {"X-VeriPay-Service": caller, "X-VeriPay-Service-Token": TOKENS.get(caller, "wrong")}
     if key is not None:
         result["Idempotency-Key"] = key
     return result

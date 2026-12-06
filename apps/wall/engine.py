@@ -472,7 +472,7 @@ def authorize(pid: str, decision: str, mode: str, standing_entries: list[str] | 
         "type": "payment_grant", "aud": "payments", "operation_id": op_id, "mode": mode,
         "tenant_id": p["tenant_id"], "payer_id": m["payer"]["user_id"], "checkout_id": q["checkout_id"],
         "revision_hash": rh, "merchant_id": q["merchant_id"], "flitt_merchant_id": q["flitt_merchant_id"],
-        "amount": q["total"], "currency": q["currency"], "description": f"Ojakhi sandbox order {q['checkout_id']}",
+        "amount": q["total"], "currency": q["currency"], "description": f"VeriPay sandbox order {q['checkout_id']}",
         "expires_at": now() + 900, "nonce": secrets.token_hex(12)})
     snapshot_version = m["mandate_version"]
     inp, _ = build_inputs(p["tenant_id"], _active(p)["quote"], exclude_proposal=pid)

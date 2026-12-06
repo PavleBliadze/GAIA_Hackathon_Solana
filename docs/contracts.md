@@ -1,4 +1,4 @@
-# Ojakhi service contracts (v0.2, Agent Firewall test branch)
+# VeriPay service contracts (v0.2, Agent Firewall test branch)
 
 Six FastAPI processes on localhost. Stateful services have their own SQLite files (`data/<service>.db`). The broker is stateless and writes durable events through the Wall API. Service credentials are scoped by application code; the native demo does not provide OS-level secret or network isolation.
 
@@ -17,7 +17,7 @@ Run a service: `.venv/Scripts/python -m uvicorn apps.<svc>.main:app --port <port
 ## Common rules
 - Money: **integer tetri** everywhere (`5900` = 59.00 GEL). Currency is always `"GEL"`. Floats in signed objects are rejected.
 - Service auth: every `/internal/*`, `/acp/*`, `/catalog/*`, `/returns*`, `/lab/*` and `/mcp` route requires the headers
-  `X-Ojakhi-Service` and `X-Ojakhi-Service-Token`. Use `packages.contracts.svc.service_guard(SEC, {...allowed})`.
+  `X-VeriPay-Service` and `X-VeriPay-Service-Token`. Use `packages.contracts.svc.service_guard(SEC, {...allowed})`.
   Callers allowed: merchant ← agent, wall, gateway · wall ← agent, payments, gateway · payments ← wall, gateway.
 - Outbound calls to another service: `packages.contracts.svc.ServiceClient(SEC, "<target>")`.
 - Signed objects are **envelopes** `{"payload": {...}, "kid": "...", "sig": "..."}` produced by
@@ -137,7 +137,7 @@ payment_grant payload:
 ```json
 {"type":"payment_grant","aud":"payments","operation_id":"op_…","mode":"saved_card|hosted_checkout",
  "tenant_id":"t_nino","payer_id":"giorgi","checkout_id":"cs_…","revision_hash":"…","merchant_id":"m_elit",
- "flitt_merchant_id":1549901,"amount":4900,"currency":"GEL","description":"Ojakhi sandbox order",
+ "flitt_merchant_id":1549901,"amount":4900,"currency":"GEL","description":"VeriPay sandbox order",
  "expires_at":1764950900,"nonce":"…"}
 ```
 refund_grant payload:
@@ -222,7 +222,7 @@ RefundView: `{"refund_id","operation_id","status","amount","reversal_amount_befo
 - `POST /internal/merchant`: `{tool,args}`; fixed allowlist of search/product/create-checkout/get-checkout, strict argument schemas, outbound DLP and pinned MCP server definitions. No arbitrary URL, shell, payment, policy or approval tool.
 - `GET|POST /wall/internal/agent/...`: a narrow path/method allowlist forwards scoped requests to control. Not a generic reverse proxy. `POST /wall/internal/sessions/introspect` validates the existing shopper session.
 - `POST /lab/scenario`: gateway only, `OJK_ENABLE_LAB=1`, fixed validator fixtures. Never reachable through the public gateway proxy.
-- Agent requests carry `X-Ojakhi-User-Session` and `X-Ojakhi-Trace` in addition to service authentication. Tenant/role come from Wall introspection, not model arguments.
+- Agent requests carry `X-VeriPay-User-Session` and `X-VeriPay-Trace` in addition to service authentication. Tenant/role come from Wall introspection, not model arguments.
 - Broker event receipt: `POST /internal/security/events` on Wall, firewall caller only, metadata-only schema.
 - Observer: `GET /security`, `GET /security/api/events?after=<sequence>&epoch=<generation>`. Observer role is read-only; payer sessions are tenant scoped. The generation changes on demo reset so clients restart replay instead of silently missing new events.
 - Final payment claim is single-use: repeated calls return `ok:false, reason:already_claimed`. Claim and accepted cancellation serialize in one database transaction. A late cancellation request cannot promise prevention of an external charge.

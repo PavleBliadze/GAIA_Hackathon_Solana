@@ -1,4 +1,4 @@
-/* Ojakhi shared styles (Lab, payer, console, login, shop, Security): Forge-style theme.
+/* VeriPay shared styles (Lab, payer, console, login, shop, Security): Forge-style theme.
    Variable names kept for template compatibility; see docs/design-plan.md for the status vocabulary. */
 :root{
   --ink:#111827; --paper:#F9FAFB; --surface:#FFFFFF; --vine:#16A34A; --pome:#DC2626; --sun:#F59E0B; --mist:#F3F4F6;

@@ -107,8 +107,8 @@ def verify_envelope(envelope: dict, trusted_keys: dict[str, str]) -> dict:
 # Each caller holds its own random token (secrets/<caller>/service_token).
 # Each callee holds only sha256(token) of the callers it accepts (secrets/<callee>/allowed_callers.json).
 
-SERVICE_HEADER = "X-Ojakhi-Service"
-TOKEN_HEADER = "X-Ojakhi-Service-Token"
+SERVICE_HEADER = "X-VeriPay-Service"
+TOKEN_HEADER = "X-VeriPay-Service-Token"
 
 
 def new_token() -> str:

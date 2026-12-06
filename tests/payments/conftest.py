@@ -17,8 +17,8 @@ from apps.payments.store import Store, now
 from packages.contracts.svc import ServiceClient
 from packages.security import Signer, flitt_signature, flitt_verify, generate_keypair, token_hash
 
-WALL_HEADERS = {"X-Ojakhi-Service": "wall", "X-Ojakhi-Service-Token": "wall-token"}
-GATEWAY_HEADERS = {"X-Ojakhi-Service": "gateway", "X-Ojakhi-Service-Token": "gateway-token"}
+WALL_HEADERS = {"X-VeriPay-Service": "wall", "X-VeriPay-Service-Token": "wall-token"}
+GATEWAY_HEADERS = {"X-VeriPay-Service": "gateway", "X-VeriPay-Service-Token": "gateway-token"}
 
 
 class FakeFlitt:
@@ -97,8 +97,8 @@ class FakeWall(ServiceClient):
             return client.request(method, path, headers=self.headers(headers), **kwargs)
 
     def handle(self, request):
-        assert request.headers["X-Ojakhi-Service"] == "payments"
-        assert request.headers["X-Ojakhi-Service-Token"] == "payments-token"
+        assert request.headers["X-VeriPay-Service"] == "payments"
+        assert request.headers["X-VeriPay-Service-Token"] == "payments-token"
         data = json.loads(request.content)
         if request.url.path.endswith("/claim"):
             self.claims.append((request.url.path, data))
@@ -129,7 +129,7 @@ def env(tmp_path, monkeypatch):
         payload = {"type": "payment_grant", "aud": "payments", "operation_id": "op_" + uuid4().hex,
                    "mode": "hosted_checkout", "tenant_id": "t_nino", "payer_id": "giorgi", "checkout_id": "cs_1",
                    "revision_hash": "revision-hash", "merchant_id": "m_alvani", "flitt_merchant_id": 1549901,
-                   "amount": 100, "currency": "GEL", "description": "Ojakhi sandbox", "expires_at": int(time.time()) + 300,
+                   "amount": 100, "currency": "GEL", "description": "VeriPay sandbox", "expires_at": int(time.time()) + 300,
                    "nonce": uuid4().hex}
         payload.update(changes)
         return signer.sign(payload)

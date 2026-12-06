@@ -1,4 +1,4 @@
-# Ojakhi (ოჯახი, "family"): Final Project Plan (Claude × GPT Astra)
+# VeriPay (Verified Payment): Final Project Plan (Claude × GPT Astra)
 
 > Working name only; it can be changed. On approval, step 0 is to save this file as `c:\Users\pavle.bliadze\Desktop\GAIA_hackathon\BUILD_PLAN.md`.
 > This plan went through 3 Claude×Astra design rounds and a final Astra **builder check** (15 edits, all applied). Facts were verified on 2026-12-05.
@@ -261,7 +261,7 @@ flowchart LR
   - **Audio pipeline:** the browser records (MediaRecorder) and uploads, then pinned `ffmpeg` converts to mono 16-bit 16 kHz PCM, then the Azure push stream. The server microphone is never used.
 - **Repo:**
   ```
-  ojakhi/
+  GAIA_Hackathon/
     apps/{gateway,agent,merchant,wall,payments}/
     packages/contracts/  packages/security/     # schemas, state tables, error codes, examples, golden vectors
     fixtures/{catalogs,personas,attacks_ka,audio}/

@@ -2,15 +2,15 @@
 
 Date: 2026-12-06 · Status: proposed design, not implemented · Scope: hackathon Direction 02.
 
-Implementation update: a tested MVP now exists on `test/agent-firewall` in the current Ojakhi base. This document preserves the broader proposed Nika integration design. See [implemented scope, verification and remaining limits](../docs/firewall.md) before treating a planned capability as complete.
+Implementation update: a tested MVP now exists on `test/agent-firewall` in the current VeriPay base. This document preserves the broader proposed Nika integration design. See [implemented scope, verification and remaining limits](../docs/firewall.md) before treating a planned capability as complete.
 
 ## Decision
 
 Build a small independent enforcement service around the shopping agent. It checks incoming data, authorizes every tool call, and controls the final payment transition. Add one read-only Security page showing events from those actual checks, plus a separate, restricted attack lab. The central demonstration is: **even when an injection detector misses an attack, the agent cannot spend outside its authority or export private data.**
 
-Use the proposed Nika repository as the base for organizations, policies, approval workflows, React and event streaming. Port the useful Ojakhi payment, authentication and screening patterns. Do not create a second policy engine or rebuild the shopping application.
+Use the proposed Nika repository as the base for organizations, policies, approval workflows, React and event streaming. Port the useful VeriPay payment, authentication and screening patterns. Do not create a second policy engine or rebuild the shopping application.
 
-Evidence boundary: Nika source is absent here. Its architecture is described in the root merge proposal, but its implementation and reported tests have not been independently verified. The paths below are proposed integration locations to confirm against the actual checkout. Ojakhi source was inspected. This work does not change the running application.
+Evidence boundary: Nika source is absent here. Its architecture is described in the root merge proposal, but its implementation and reported tests have not been independently verified. The paths below are proposed integration locations to confirm against the actual checkout. VeriPay source was inspected. This work does not change the running application.
 
 ## What changes from the original proposal
 
@@ -147,9 +147,9 @@ Use existing pytest/API infrastructure; add no external red-team harness in the 
 
 ### Evidence already obtained
 
-A local, network-free diagnostic of **current Ojakhi rules only** flagged 3/6 synthetic attack texts and 4/6 benign texts. Misses included paraphrased limit bypass, fake administrative policy and transliterated instructions; false alarms included a delivery-address question and a quoted scam report. Labels were authored for this diagnostic and are not native-human validated. These counts are illustrative, not accuracy estimates, and say nothing about Prompt Guard or the future unified system.
+A local, network-free diagnostic of **current VeriPay rules only** flagged 3/6 synthetic attack texts and 4/6 benign texts. Misses included paraphrased limit bypass, fake administrative policy and transliterated instructions; false alarms included a delivery-address question and a quoted scam report. Labels were authored for this diagnostic and are not native-human validated. These counts are illustrative, not accuracy estimates, and say nothing about Prompt Guard or the future unified system.
 
-Reproduce from Ojakhi: `.venv/Scripts/python.exe -m planning.firewall_rule_probe`. See `firewall_rule_probe.py` and `firewall_rule_probe.json`. No model, payment or network call is made. Prompt Guard inference has not been run; its runtime dependencies/weights were not present in the inspected environment.
+Reproduce from VeriPay: `.venv/Scripts/python.exe -m planning.firewall_rule_probe`. See `firewall_rule_probe.py` and `firewall_rule_probe.json`. No model, payment or network call is made. Prompt Guard inference has not been run; its runtime dependencies/weights were not present in the inspected environment.
 
 ### Proposed minimum evaluation set
 

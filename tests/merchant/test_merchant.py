@@ -289,7 +289,7 @@ def test_return_rejects_forged_payment_fields(env):
     error(env.client.post("/returns", headers=headers("wall"), json=body), 409, "order_mismatch")
 
 
-@pytest.mark.parametrize("auth", [{}, {"X-Ojakhi-Service": "agent", "X-Ojakhi-Service-Token": "bad"}, headers("payments")])
+@pytest.mark.parametrize("auth", [{}, {"X-VeriPay-Service": "agent", "X-VeriPay-Service-Token": "bad"}, headers("payments")])
 def test_service_auth_rejects_missing_wrong_callers(env, auth):
     for url in ("/catalog/search", "/catalog/merchants", "/acp/checkout_sessions/missing", "/mcp", "/mcp/"):
         error(env.client.get(url, headers=auth), 401, "service_auth_failed")
@@ -361,7 +361,7 @@ def test_mcp_streamable_http_exact_mount(env):
     response = env.client.post("/mcp", headers=auth, json={"jsonrpc": "2.0", "id": 1, "method": "initialize",
         "params": {"protocolVersion": "2025-03-26", "capabilities": {}, "clientInfo": {"name": "test", "version": "1"}}})
     assert response.status_code == 200, response.text
-    assert response.json()["result"]["serverInfo"]["name"] == "Ojakhi merchant sandbox"
+    assert response.json()["result"]["serverInfo"]["name"] == "VeriPay merchant sandbox"
     response = env.client.post("/mcp", headers=auth, json={"jsonrpc": "2.0", "id": 2, "method": "tools/call",
         "params": {"name": "search_catalog", "arguments": {"query": "ჩაიდანი"}}})
     assert response.status_code == 200, response.text

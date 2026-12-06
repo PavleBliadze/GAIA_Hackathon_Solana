@@ -11,7 +11,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
 SECRETS = ROOT / "secrets"
-DATA = Path(os.environ.get("OJAKHI_DATA_DIR") or ROOT / "data")
+DATA = Path(os.environ.get("VERIPAY_DATA_DIR") or os.environ.get("OJAKHI_DATA_DIR") or ROOT / "data")
 
 PORTS = {"gateway": 8000, "agent": 8101, "merchant": 8102, "wall": 8103, "payments": 8104, "firewall": 8105}
 
@@ -39,7 +39,7 @@ def _load_dotenv() -> None:
 _load_dotenv()
 
 # Catalog + personas. Tests point this at tests/fixtures (the frozen fictional catalog).
-FIXTURES = Path(os.environ.get("OJAKHI_FIXTURES") or ROOT / "fixtures")
+FIXTURES = Path(os.environ.get("VERIPAY_FIXTURES") or os.environ.get("OJAKHI_FIXTURES") or ROOT / "fixtures")
 
 # Corporate TLS interception on dev machines: trust the OS certificate store.
 try:  # pragma: no cover

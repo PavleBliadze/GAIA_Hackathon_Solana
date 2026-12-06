@@ -52,7 +52,7 @@ class Ctx:
         self.related_offers: list[dict] = []
 
     def headers(self):
-        return {"X-Ojakhi-User-Session": self.cookie, "X-Ojakhi-Trace": self.trace_id}
+        return {"X-VeriPay-User-Session": self.cookie, "X-VeriPay-Trace": self.trace_id}
 
     def wall_get(self, path: str) -> dict:
         r = wall.get(path, headers=self.headers())

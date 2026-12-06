@@ -1,6 +1,6 @@
 <!doctype html>
 <html lang="ka"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Ojakhi · Agent Firewall</title>
+<title>VeriPay · Agent Firewall</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Instrument+Serif:ital@0;1&family=Geist+Mono:wght@400;500&family=Noto+Sans+Georgian:wght@400;500;600;700&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="/static/app.css"><link rel="icon" href="/static/icon.svg"><script src="/static/shell.js"></script>
@@ -118,7 +118,7 @@ footer{max-width:1240px;margin:0 auto;padding:30px 12px 40px;display:flex;justif
 </style></head>
 <body>
 <header class="lp-nav" id="nav">
-  <a class="brand" href="/"><span class="logo" aria-hidden="true"></span>OJAKHI</a>
+  <a class="brand" href="/"><span class="logo" aria-hidden="true"></span>VERIPAY</a>
   <nav class="links" aria-label="Sections"><a href="#firewall">Firewall</a><a href="#coverage">Coverage</a><a href="#run">Run it</a><a href="#limits">Limits</a></nav>
   <a class="ghost" href="/security">Security</a>
   <a class="btn primary" href="/admin">Admin</a>
@@ -181,10 +181,10 @@ footer{max-width:1240px;margin:0 auto;padding:30px 12px 40px;display:flex;justif
 <section class="section" id="coverage">
   <div class="kicker">// verified, not promised</div>
   <h2>What the firewall <em>actually</em> stops today.</h2>
-  <p class="lede">Each row was checked against the code on this branch: the Georgian test phrases were run through the real detectors, and every “Protected” has a test or a lab card behind it.</p>
+  <p class="lede">A real example for each threat, what caught it, and what happened. Every example was run through the code.</p>
   <div class="cov-summary" id="covSummary"></div>
   <div class="cov" id="covMatrix"></div>
-  <p class="cov-note">Detection models: Llama Prompt Guard 2 is not installed, and there is no named-entity recogniser. The optional OpenAI classifier screens merchant text only, and only when an API key is set.</p>
+  <p class="cov-note">Every detection above is a rule. The only model, an optional OpenAI classifier for shop text, runs only when an API key is set. Prompt Guard is not installed.</p>
 </section>
 
 <section class="section" id="run">
@@ -218,7 +218,7 @@ footer{max-width:1240px;margin:0 auto;padding:30px 12px 40px;display:flex;justif
 
 <script src="/static/coverage.js"></script>
 <script>
-const counts=ojkRenderCoverage(document.getElementById('covMatrix'));
+const counts=vpRenderCoverage(document.getElementById('covMatrix'));
 const s=document.getElementById('covSummary');
 for(const [k,label] of [['protected','Protected'],['partial','Partial'],['gap','Not yet']]){
   const span=document.createElement('span'),dot=document.createElement('span'),b=document.createElement('b');

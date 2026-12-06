@@ -4,7 +4,7 @@ Date: 2026-12-06. Target: proposed Nika-based unified repository. Planning only.
 
 ## Consultation performed
 
-Two read-only Claude Code rounds were run with the user's requested `claude-opus-5-5` model and `medium` effort. Both successful JSON responses identify that model. Claude read the merge proposal and selected Ojakhi files in round one, then reviewed `AGENT_FIREWALL_PLAN.md` in round two. Nika source was unavailable to both reviewers.
+Two read-only Claude Code rounds were run with the user's requested `claude-opus-5-5` model and `medium` effort. Both successful JSON responses identify that model. Claude read the merge proposal and selected VeriPay files in round one, then reviewed `AGENT_FIREWALL_PLAN.md` in round two. Nika source was unavailable to both reviewers.
 
 The brainstorming skill was searched for locally and requested through Claude Code. It was unavailable and did not run. The discussion therefore used explicit alternatives, objections, tradeoffs and a second-round reconciliation rather than claiming skill execution.
 

@@ -59,7 +59,7 @@ class MCPServiceAuth:
 
 def create_app(database_path: Path | str | None = None, secrets: ServiceSecrets | None = None) -> FastAPI:
     secrets = secrets or SEC
-    mcp = FastMCP("Ojakhi merchant sandbox", streamable_http_path="/", stateless_http=True, json_response=True)
+    mcp = FastMCP("VeriPay merchant sandbox", streamable_http_path="/", stateless_http=True, json_response=True)
     mcp_app = mcp.streamable_http_app()
 
     @asynccontextmanager
@@ -68,7 +68,7 @@ def create_app(database_path: Path | str | None = None, secrets: ServiceSecrets 
         async with mcp.session_manager.run():
             yield
 
-    app = FastAPI(title="Ojakhi fictional merchant sandbox", lifespan=lifespan)
+    app = FastAPI(title="VeriPay fictional merchant sandbox", lifespan=lifespan)
     app.state.mcp = mcp
     app.add_middleware(MCPServiceAuth, secrets=secrets)
     everyone = [Depends(service_guard(secrets, CALLERS))]

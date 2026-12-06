@@ -15,7 +15,7 @@ from packages.security.privacy import project, redact
 from packages.contracts.config import env
 from packages.contracts.svc import service_guard
 
-app = FastAPI(title="Ojakhi agent")
+app = FastAPI(title="VeriPay agent")
 HERE = Path(__file__).parent
 _sessions: dict[str, tuple[float, dict]] = {}
 

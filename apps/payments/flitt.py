@@ -68,7 +68,7 @@ class FlittClient:
     def status(self, order_id: str) -> dict:
         return self.request("/status/order_id", {"order_id": order_id})
 
-    def reverse(self, order_id: str, amount: int, comment: str = "Ojakhi sandbox refund") -> dict:
+    def reverse(self, order_id: str, amount: int, comment: str = "VeriPay sandbox refund") -> dict:
         return self.request("/reverse/order_id", {
             "order_id": order_id, "amount": amount, "currency": "GEL", "comment": comment,
         })

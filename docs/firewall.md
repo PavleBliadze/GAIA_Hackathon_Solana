@@ -1,6 +1,6 @@
 # Agent Firewall test branch
 
-Implemented on `test/agent-firewall` in the current Ojakhi repository. This branch is for testing and later integration into the newer Nika-based system; it is not merged into `main`.
+Implemented on `test/agent-firewall` in the current VeriPay repository. This branch is for testing and later integration into the newer Nika-based system; it is not merged into `main`.
 
 ## Implemented boundaries
 

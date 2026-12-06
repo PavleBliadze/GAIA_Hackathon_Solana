@@ -13,7 +13,7 @@ from fastapi.staticfiles import StaticFiles
 from apps.gateway import lab
 from packages.contracts.config import ROOT, service_url
 
-app = FastAPI(title="Ojakhi gateway")
+app = FastAPI(title="VeriPay gateway")
 HERE = Path(__file__).parent
 app.mount("/static", StaticFiles(directory=HERE / "static"), name="static")
 app.include_router(lab.router)
@@ -56,7 +56,7 @@ async def proxy(path: str, request: Request):
             if request.method not in methods:
                 return JSONResponse({"detail": {"code": "method_not_allowed"}}, status_code=405)
             # never let a browser smuggle service-auth headers through
-            headers = {k: v for k, v in request.headers.items() if k.lower() not in HOP and not k.lower().startswith("x-ojakhi-")}
+            headers = {k: v for k, v in request.headers.items() if k.lower() not in HOP and not k.lower().startswith(("x-veripay-", "x-ojakhi-"))}
             url = service_url(svc) + full + (("?" + request.url.query) if request.url.query else "")
             try:
                 r = await _client.request(request.method, url, headers=headers, content=await request.body(), follow_redirects=False)

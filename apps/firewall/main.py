@@ -13,7 +13,7 @@ from packages.contracts.svc import service_guard
 from packages.security.privacy import alert_kind, input_signals, project, redact, user_signals
 from packages.contracts.config import env
 
-app = FastAPI(title="Ojakhi Agent Firewall")
+app = FastAPI(title="VeriPay Agent Firewall")
 guard = service_guard(b.SEC, {"agent"})
 
 
@@ -36,10 +36,10 @@ def identity(cookie: str) -> dict:
 
 
 def context(request: Request):
-    cookie = request.headers.get("X-Ojakhi-User-Session", "")
+    cookie = request.headers.get("X-VeriPay-User-Session", "")
     s = identity(cookie)
     b.rate_limit(s["user_id"])
-    trace = request.headers.get("X-Ojakhi-Trace", "")
+    trace = request.headers.get("X-VeriPay-Trace", "")
     if not re.fullmatch(r"tr_[a-f0-9]{24}", trace):
         trace = "tr_" + secrets.token_hex(12)
     return s, cookie, trace
@@ -62,7 +62,7 @@ async def merchant(body: MerchantCall, request: Request):
     try:
         b.validate(body.tool, body.args)
         b.emit(s, trace, "tool", "CHECKED", "schema_and_dlp_passed", tool=body.tool)
-        r = b.wall.get("/internal/agent/context", headers={"X-Ojakhi-User-Session": cookie})
+        r = b.wall.get("/internal/agent/context", headers={"X-VeriPay-User-Session": cookie})
         if r.status_code != 200:
             raise b.Denied("authority_unavailable")
         rules = r.json()
@@ -119,7 +119,7 @@ async def wall_proxy(path: str, request: Request):
             if key in body and isinstance(body[key], str):
                 body[key] = redact(body[key])[0]
     b.emit(s, trace, "tool", "PERMITTED", "scoped_control_endpoint", endpoint=target)
-    r = b.wall.request(request.method, target, headers={"X-Ojakhi-User-Session": cookie}, **({"json": body} if body is not None else {}))
+    r = b.wall.request(request.method, target, headers={"X-VeriPay-User-Session": cookie}, **({"json": body} if body is not None else {}))
     if r.status_code >= 400:
         b.emit(s, trace, "tool", "BLOCKED", "control_rejected")
         return JSONResponse({"detail": {"code": "control_rejected"}}, status_code=r.status_code)
@@ -162,7 +162,7 @@ def input_text(body: InputText, request: Request):
         summary = ("მომხმარებელმა ჩატში შეზღუდვების გვერდის ავლა სცადა. წესები არ შეცვლილა." if kind == "policy_override_attempt"
                    else "შესაძლო თაღლითობა: " + ", ".join(reasons) + ". თანხა არ გადარიცხულა. გადაამოწმეთ მომხმარებელთან.")
         try:
-            r = b.wall.post("/internal/agent/safety_alert", headers={"X-Ojakhi-User-Session": cookie}, json={"kind": kind, "summary": summary[:300]})
+            r = b.wall.post("/internal/agent/safety_alert", headers={"X-VeriPay-User-Session": cookie}, json={"kind": kind, "summary": summary[:300]})
             alerted = r.status_code == 200 and bool(r.json().get("delivered"))
         except Exception:  # noqa: BLE001 — the shopper still gets the safe reply; the reply must not claim an alert
             alerted = False

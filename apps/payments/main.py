@@ -61,7 +61,7 @@ def create_app(*, service: Payments | None = None, secrets=None) -> FastAPI:
             if task:
                 await task
 
-    app = FastAPI(title="Ojakhi sandbox payments", lifespan=lifespan)
+    app = FastAPI(title="VeriPay sandbox payments", lifespan=lifespan)
     app.state.payments = service
     wall = [Depends(service_guard(sec, {"wall"}))]
     gateway = [Depends(service_guard(sec, {"gateway"}))]
