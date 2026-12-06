@@ -4,8 +4,8 @@
 <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Admin</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Instrument+Sans:wght@400;500;600;700&family=Instrument+Serif:ital@0;1&family=Geist+Mono:wght@400;500&family=Noto+Sans+Georgian:wght@400;500;600;700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="/static/app.css"><link rel="icon" href="/static/icon.svg">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Noto+Sans+Georgian:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/static/app.css"><link rel="icon" href="/static/icon.svg"><script src="/static/shell.js"></script>
 </head>
 <body>
 
@@ -15,24 +15,53 @@
 <!-- app -->
 <div id="app" class="layout" hidden>
   <div class="scrim" id="scrim"></div>
-  <aside class="side" id="side" aria-label="პარამეტრები">
-    <div class="logo" aria-hidden="true"></div>
-    <section class="sec"><div class="label">კატეგორიები</div><div id="cats"></div>
-      <div class="add"><label class="sr" for="catAdd">კატეგორიის დამატება</label><select id="catAdd"></select>
-        <button id="catAddBtn" aria-label="დამატება"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg></button></div></section>
-    <section class="sec"><div class="label">ლიმიტები</div><div id="limits" class="sec"></div>
-      <div style="display:flex;flex-direction:column;gap:6px;padding:4px 2px">
-        <div style="display:flex;justify-content:space-between;font-size:12px;color:var(--muted)"><span>ამ თვეში დახარჯულია</span><span id="spent"></span></div>
-        <div class="meter"><span id="spentBar" style="width:0"></span></div></div></section>
-    <section class="sec"><div class="label">მაღაზიები</div><div id="shops"></div></section>
-    <section class="sec"><div class="label">ბარათი</div><div id="card"></div></section>
-    <div class="grow"></div>
-    <div class="profile"><div class="av">A</div><b>Admin</b></div>
+  <aside class="side" id="side" aria-label="ნავიგაცია">
+    <a class="sb-brand" href="/"><span class="logo" aria-hidden="true"></span><span class="t"><b>Ojakhi</b><small>Admin · მფლობელი</small></span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 9l4-4 4 4M8 15l4 4 4-4"/></svg></a>
+    <nav class="sec" aria-label="გვერდები" style="gap:4px">
+      <a class="nav-item" href="#overview" data-view-link="overview" data-title="მიმოხილვა" data-sub="მოთხოვნები, ბიუჯეტი და მაღაზიები ერთ ეკრანზე"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 10.5 12 3l9 7.5V20a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/></svg><span class="txt">მიმოხილვა</span><span class="nbadge" id="navPending" hidden></span></a>
+      <a class="nav-item" href="#rules" data-view-link="rules" data-title="წესები და ლიმიტები" data-sub="რისი ყიდვა შეიძლება და რა თანხამდე"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 6h10M4 12h16M4 18h7"/><circle cx="17" cy="6" r="2"/><circle cx="14" cy="18" r="2"/></svg><span class="txt">წესები და ლიმიტები</span></a>
+    </nav>
+    <div class="sb-label">ანგარიში</div>
+    <a class="nav-item" href="/security"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6z"/></svg><span class="txt">უსაფრთხოება</span></a>
+    <a class="nav-item" href="/app"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12a8 8 0 0 1-11.6 7.1L4 20l1-4.6A8 8 0 1 1 21 12z"/></svg><span class="txt">User აპი</span></a>
+    <a class="nav-item" href="/"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3a14 14 0 0 1 0 18M12 3a14 14 0 0 0 0 18"/></svg><span class="txt">მთავარი გვერდი</span></a>
+    <div class="sb-foot"><button class="nav-item" data-collapse aria-label="გვერდითი მენიუს დამალვა"><span class="flip"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M11 17l-5-5 5-5M18 17l-5-5 5-5"/></svg></span><span class="txt">დამალვა</span></button></div>
   </aside>
   <main class="main">
-    <header class="hdr"><button class="iconbtn menu-btn" id="menuBtn" aria-label="მენიუ"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h16"/></svg></button>
-      <h1>მოთხოვნები</h1></header>
-    <div class="scroll"><div class="col reqs" id="reqs" aria-live="polite"></div></div>
+    <div class="sandbox-band">SANDBOX · სატესტო რეჟიმი · რეალური ფული არ გამოიყენება</div>
+    <header class="hdr"><button class="iconbtn menu-btn" id="menuBtn" aria-label="მენიუ"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h16"/></svg></button>
+      <div class="ttl"><h1 id="viewTitle">მიმოხილვა</h1><p id="viewSub">მოთხოვნები, ბიუჯეტი და მაღაზიები ერთ ეკრანზე</p></div>
+      <button class="iconbtn" id="bell" aria-label="მოლოდინში მყოფი მოთხოვნები"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9M10.3 21a1.9 1.9 0 0 0 3.4 0"/></svg><span class="ping" id="bellPing" hidden></span></button>
+      <button class="iconbtn" data-theme-toggle aria-label="მუქი რეჟიმი"></button>
+      <span class="iconbtn" aria-label="Admin" style="font-weight:600;font-size:14px;color:var(--accent);background:var(--accent-soft);border-color:transparent">A</span>
+    </header>
+    <div class="scroll" id="settings">
+      <section class="view" data-view="overview">
+        <div class="stat-grid" id="stats"></div>
+        <div class="dash">
+          <div class="pane"><div class="pane-h"><h2>მოთხოვნები</h2><span class="nbadge" id="reqCount" hidden></span></div>
+            <div class="pane-b"><div class="reqs" id="reqs" aria-live="polite"></div></div></div>
+          <div>
+            <div class="pane"><div class="pane-h"><h2>ბიუჯეტი</h2><button class="link" data-view-link="rules">შეცვლა</button></div>
+              <div class="pane-b qs">
+                <div class="qs-row"><div class="top"><span>ამ თვეში დახარჯულია</span><b id="spent"></b></div><div class="pbar" id="spentBarWrap"><span id="spentBar" style="width:0"></span></div></div>
+                <div id="limitKv"></div>
+              </div></div>
+            <div class="pane"><div class="pane-h"><h2>მაღაზიები</h2></div><div class="pane-b"><div id="shops"></div></div></div>
+            <div class="pane"><div class="pane-h"><h2>ბარათი</h2></div><div class="pane-b"><div id="card"></div></div></div>
+          </div>
+        </div>
+      </section>
+      <section class="view" data-view="rules" hidden>
+        <div class="settings-grid">
+          <div class="pane"><div class="pane-h"><h2>კატეგორიები</h2></div><div class="pane-b"><div id="cats"></div>
+            <div class="add" style="margin-top:12px"><label class="sr" for="catAdd">კატეგორიის დამატება</label><select id="catAdd"></select>
+              <button id="catAddBtn" aria-label="დამატება"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg></button></div></div></div>
+          <div class="pane"><div class="pane-h"><h2>ლიმიტები</h2></div><div class="pane-b"><div id="limits" class="sec"></div>
+            <p class="offer-note">შეკვეთისა და თვის ლიმიტის გადაჭარბება შესყიდვას ბლოკავს. ავტომატური ლიმიტის ზემოთ შესყიდვა თქვენს თანხმობას დაელოდება.</p></div></div>
+        </div>
+      </section>
+    </div>
   </main>
 </div>
 <div class="toast" id="toast" role="status" hidden></div>
@@ -99,7 +128,7 @@ function bump(L,k,d){const row=LIMITS.find(r=>r[0]===k);L[k]=Math.max(row[3],Mat
 function readLimitInput(e){const t=e.target,p=t.dataset.scope;if(!p)return;const state=p==='w'?W:S;if(t.dataset.limit)state.limits[t.dataset.limit]=t.value===''?NaN:Number(t.value);
   else if(t.dataset.categoryLimit){if(t.value==='')delete state.category_limits[t.dataset.categoryLimit];else state.category_limits[t.dataset.categoryLimit]=Number(t.value)}else return;
   const err=limitError(state.limits,state.category_limits);if(p==='w'){W.err=err;if($('err'))$('err').textContent=err}else if(err)toast(err);else saveSettings()}
-$('wcard').addEventListener('input',readLimitInput);$('side').addEventListener('change',readLimitInput);
+$('wcard').addEventListener('input',readLimitInput);$('settings').addEventListener('change',readLimitInput);
 function readId(){W.id={first_name:$('fn').value.trim(),last_name:$('ln').value.trim(),personal_no:$('pn').value.trim(),birth_date:$('bd').value}}
 $('wcard').addEventListener('click',async e=>{const b=e.target.closest('button');if(!b)return;W.err='';
   if(b.dataset.go){if(W.step===1)readId();W.step=+b.dataset.go;return renderWelcome()}
@@ -139,7 +168,7 @@ function saveSettings(){clearTimeout(saveTimer);saveTimer=setTimeout(async()=>{t
   const error=limitError(S.limits,S.category_limits);if(error){toast(error);return}
   const j=await post('/admin/api/settings',{categories:S.categories.filter(c=>c.on).map(c=>c.key),shops:S.shops.filter(s=>s.on).map(s=>s.id),limits:S.limits,category_limits:S.category_limits});
   S=j;renderSide()}catch(x){toast(x.message);saveTimer=null;load()}finally{saveTimer=null}},350)}
-$('side').addEventListener('click',async e=>{const b=e.target.closest('button');if(!b||!S)return;
+$('settings').addEventListener('click',async e=>{const b=e.target.closest('button');if(!b||!S||b.closest('#reqs'))return;
   if(b.dataset.rmcat){S.categories.find(c=>c.key===b.dataset.rmcat).on=false;delete S.category_limits[b.dataset.rmcat];renderSide();saveSettings()}
   if(b.id==='catAddBtn'){const k=$('catAdd').value;if(k){S.categories.find(c=>c.key===k).on=true;renderSide();saveSettings()}}
   if(b.dataset.shop){const s=S.shops.find(x=>x.id===b.dataset.shop);s.on=!s.on;renderSide();saveSettings()}
@@ -185,12 +214,32 @@ $('reqs').addEventListener('click',async e=>{const b=e.target.closest('button');
       lastJson='';await load()}catch(x){toast(x.message);lastJson='';load()}}});
 
 async function load(){let r;try{r=await fetch('/admin/api/state',{cache:'no-store'})}catch(_){return}
-  if(document.activeElement?.matches('#side input')||saveTimer)return;
+  if(document.activeElement?.matches('#settings input')||saveTimer)return;
   if(r.status===401){location.href='/enter/admin';return}
   const txt=await r.text();if(txt===lastJson)return;lastJson=txt;S=JSON.parse(txt);
   if(!S.onboarded){$('app').hidden=true;if($('welcome').hidden){$('welcome').hidden=false;renderWelcome()}return}
-  $('welcome').hidden=true;$('app').hidden=false;CSRF=S.csrf;renderSide();renderReqs();
+  $('welcome').hidden=true;$('app').hidden=false;CSRF=S.csrf;renderSide();renderReqs();renderStats();
   if(payWait){const p=S.requests.find(x=>x.id===payWait);if(p&&p.checkout_url){payWait=null;location.href=p.checkout_url}else if(p&&!['PAYMENT_PENDING','BANK_AUTH'].includes(p.status))payWait=null}}
+const SI={inbox:'<path d="M22 12h-6l-2 3h-4l-2-3H2"/><path d="M5.5 5h13l3.5 7v6a1 1 0 0 1-1 1H3a1 1 0 0 1-1-1v-6z"/>',
+  wallet:'<path d="M20 7V5a1 1 0 0 0-1-1H5a2 2 0 0 0 0 4h15a1 1 0 0 1 1 1v10a1 1 0 0 1-1 1H5a2 2 0 0 1-2-2V6"/><path d="M17 14h.01"/>',
+  check:'<circle cx="12" cy="12" r="9"/><path d="M8 12l3 3 5-6"/>',shield:'<path d="M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6z"/><path d="M9.5 9.5l5 5M14.5 9.5l-5 5"/>'};
+const sic=n=>`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${SI[n]}</svg>`;
+function stat(icon,tone,label,value,sub,subTone){return `<div class="stat"><div class="r1"><span class="stat-ic ${tone}">${sic(icon)}</span></div><div class="lbl">${label}</div><div class="val">${value}</div><div class="sub ${subTone||''}">${sub}</div></div>`}
+function renderStats(){
+  const rs=S.requests, pending=rs.filter(r=>r.status==='AWAITING_PAYER_APPROVAL').length;
+  const paid=rs.filter(r=>r.status==='PAID'), auto=paid.filter(r=>r.decision==='AUTO').length, denied=rs.filter(r=>r.status==='DENIED').length;
+  const pct=Math.round(100*S.spent/Math.max(1,S.limits.month));
+  $('stats').innerHTML=
+    stat('inbox','t-blue','მოლოდინში',pending,pending?'თქვენს თანხმობას ელოდება':'ყველაფერი განხილულია',pending?'':'ok')+
+    stat('wallet','t-green','ამ თვეში დახარჯული',fmt(S.spent)+' ₾',pct+'% · თვის ლიმიტი '+S.limits.month+' ₾',pct>=80?'warn':'')+
+    stat('check','t-violet','გადახდილი',paid.length,auto?auto+' ავტომატურად, მუდმივი სიიდან':'ყველა თქვენი თანხმობით')+
+    stat('shield','t-red','Wall-მა დაბლოკა',denied,denied?'ლიმიტი, აკრძალვა ან რისკი':'დაბლოკილი შესყიდვა არ არის',denied?'bad':'');
+  $('navPending').hidden=$('bellPing').hidden=!pending;$('navPending').textContent=pending;
+  $('reqCount').hidden=!rs.length;$('reqCount').textContent=rs.length;
+  $('spentBarWrap').className='pbar'+(pct>=100?' red':pct>=80?' orange':'');
+  const L=S.limits;$('limitKv').innerHTML=[['ერთი შეკვეთა',L.order],['ავტომატურად, ერთი შეკვეთა',L.auto],['ავტომატურად, დღეში',L.auto_daily]]
+    .map(([k,v])=>`<div class="kv"><span>${k}</span><b>${v} ₾</b></div>`).join('')}
+$('bell').addEventListener('click',()=>{ojkShowView('overview');const p=document.querySelector('.req:not(.compact)');if(p)p.scrollIntoView({behavior:'smooth',block:'center'})});
 $('menuBtn').addEventListener('click',()=>{$('side').classList.add('open');$('scrim').classList.add('open')});
 $('scrim').addEventListener('click',()=>{$('side').classList.remove('open');$('scrim').classList.remove('open')});
 if(new URLSearchParams(location.search).get('card'))toast('ბარათი დამატებულია');
