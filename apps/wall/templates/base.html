@@ -2,13 +2,13 @@
 <html lang="ka">
 <head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
-<title>{% block title %}VeriPay{% endblock %} · Verified Payment (sandbox)</title>
+<title>{% block title %}VeriPay{% endblock %} · Verified Payment{% if role != "observer" %} (sandbox){% endif %}</title>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Geist+Mono:wght@400;500&family=Noto+Sans+Georgian:wght@400;500;600;700&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="/static/veripay.css">
-<link rel="icon" href="/static/icon.svg">
+<link rel="icon" href="{{ '/static/system-mark.svg' if role == 'observer' else '/static/icon.svg' }}">
 </head>
 <body class="{% block bodyclass %}{% endblock %}">
-<div class="sandbox" role="note">SANDBOX · სატესტო რეჟიმი · რეალური ფული არ გამოიყენება <small>Flitt test merchant 1549901 · fictional shops · synthetic people</small></div>
+{% if role != "observer" %}<div class="sandbox" role="note">SANDBOX · სატესტო რეჟიმი · რეალური ფული არ გამოიყენება <small>Flitt test merchant 1549901 · fictional shops · synthetic people</small></div>{% endif %}
 {% block body %}{% endblock %}
 </body>
 </html>

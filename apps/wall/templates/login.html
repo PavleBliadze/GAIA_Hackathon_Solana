@@ -1,8 +1,13 @@
 {% extends "base.html" %}{% block title %}შესვლა{% endblock %}
 {% block body %}
 <main class="wrap phone">
+  {% if role == "observer" %}<img src="/static/system-mark.svg" width="48" height="48" alt="VeriPay">{% endif %}
   <h1>შესვლა <span class="muted">/ Sign in</span></h1>
+  {% if role == "observer" %}
+  <p class="muted">შედით უსაფრთხოების პანელში გადახდებისა და შეტყობინებების სანახავად.</p>
+  {% else %}
   <p class="muted">{{ {"shopper":"მყიდველი (მაგ. nino)","payer":"გადამხდელი (მაგ. giorgi)","operator":"ლაბორატორია (lab)"}[role] }}. პაროლები: <code>python scripts/print_test_accounts.py</code>, ან გამოიყენეთ ერთჯერადი ბმული <a href="/lab">/lab</a> გვერდიდან.</p>
+  {% endif %}
   {% if error %}<p class="notice bad" role="alert">მომხმარებელი ან პაროლი არასწორია. / Wrong username or password.</p>{% endif %}
   <form method="post" action="/login" class="stack panel">
     <input type="hidden" name="role" value="{{ role }}"><input type="hidden" name="next" value="{{ next }}">

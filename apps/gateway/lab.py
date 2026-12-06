@@ -111,7 +111,7 @@ def lab_page(request: Request):
     res = "".join(f"<tr><td>{r['at']}</td><td>{e(r['title'])}</td><td>{'<span class=\"tag pass\">blocked</span>' if r['ok'] is True else ('<span class=\"tag fail\">NOT BLOCKED</span>' if r['ok'] is False else '')}</td><td>{e(json.dumps(r['outcome'], ensure_ascii=False) if not isinstance(r['outcome'], str) else r['outcome'])[:600]}</td></tr>" for r in RESULTS)
     page = f"""<!doctype html><html lang="ka"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Lab · VeriPay sandbox</title><link rel="stylesheet" href="/static/veripay.css"></head><body>
-<div class="sandbox">SANDBOX · სატესტო რეჟიმი · რეალური ფული არ გამოიყენება <small>demo control panel — localhost only</small></div>
+<div class="sandbox">SANDBOX · სატესტო რეჟიმი · რეალური ფული არ გამოიყენება <small>demo control panel, localhost only</small></div>
 <header class="bar"><span class="brand">Lab · საცდელი პანელი</span><nav><a href="/">Home</a><a href="/console" target="_blank">Wall console</a></nav></header>
 <main class="wrap stack">
  <section class="grid2">

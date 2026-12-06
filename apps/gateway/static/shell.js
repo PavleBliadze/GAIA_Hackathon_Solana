@@ -39,6 +39,6 @@
         const side=document.querySelector('.side.open');if(side){side.classList.remove('open');const s=document.querySelector('.scrim');if(s)s.classList.remove('open')}}
     });
     if(layout&&layout.classList.contains('collapsed'))document.querySelectorAll('[data-collapse] .txt').forEach(t=>t.textContent='გაშლა');
-    if(document.querySelector('.view[data-view]'))vpShowView(location.hash.slice(1));
+    if(document.querySelector('.view[data-view]'))vpShowView(location.hash.slice(1) || layout?.dataset.defaultView);
   });
 })();
