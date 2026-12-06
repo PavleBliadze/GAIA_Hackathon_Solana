@@ -1,45 +1,93 @@
 <!doctype html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Security · Ojakhi</title><link rel="preconnect" href="https://fonts.googleapis.com"><link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&family=Noto+Sans+Georgian:wght@400;500;600;700&display=swap" rel="stylesheet">
+<title>Security · Ojakhi</title><link rel="preconnect" href="https://fonts.googleapis.com"><link href="https://fonts.googleapis.com/css2?family=Instrument+Sans:wght@400;500;600;700&family=Instrument+Serif:ital@0;1&family=Geist+Mono:wght@400;500&family=Noto+Sans+Georgian:wght@400;500;600;700&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="/static/ojakhi.css">
 <style>
-body{background:radial-gradient(ellipse 70% 45% at 85% -5%,rgba(139,92,246,.26),transparent 60%) no-repeat,#08080B;color:#F5F5F7}
-main{max-width:1100px;margin:auto;padding:32px 24px}
-.top{display:flex;justify-content:space-between;align-items:flex-start;gap:16px;flex-wrap:wrap}
-.top h1{font-size:clamp(30px,4vw,44px);font-weight:800;letter-spacing:-.03em;line-height:1.1}
-.top>a{display:inline-flex;align-items:center;height:42px;padding:0 18px;border-radius:999px;background:#F5F5F7;color:#0A0A0D;text-decoration:none;font-weight:700;font-size:14px}
-.muted{color:#8C8C99}
-.coverage{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:12px;margin:26px 0}
-.coverage div{background:linear-gradient(180deg,rgba(255,255,255,.04),transparent 60%),#16161D;border:1px solid rgba(255,255,255,.10);padding:16px;border-radius:18px}
-.coverage strong{display:block;text-transform:capitalize;font-size:14px}
-.coverage p{color:#8C8C99;font-size:13px;margin:.3rem 0 0}
-.toolbar{display:flex;gap:12px;align-items:center;flex-wrap:wrap;margin:22px 0;font-size:14px;color:#C2C2CC}
-.toolbar label{display:flex;align-items:center;gap:8px;font-weight:600}
-select{max-width:100%;width:auto;min-height:40px;border-radius:999px;padding:0 14px}
-#connection{display:inline-flex;align-items:center;gap:8px;height:32px;padding:0 14px;border-radius:999px;background:rgba(94,234,212,.08);border:1px solid rgba(94,234,212,.30);color:#5EEAD4;font-size:13px;font-weight:600}
-.events{display:grid;gap:10px}
-.event{background:#16161D;border:1px solid rgba(255,255,255,.10);border-left:3px solid #A78BFA;padding:16px 18px;border-radius:16px;overflow-wrap:anywhere}
-.event.bad{border-left-color:#F87171;background:linear-gradient(90deg,rgba(248,113,113,.06),transparent 40%),#16161D}
-.event.warn{border-left-color:#FBBF24}
+body{background:var(--paper)}
+main{max-width:1180px;margin:auto;padding:0 16px 60px}
+.muted{color:var(--muted)}
+.hero{margin:14px 0 0;border-radius:28px;background:var(--mesh);color:#fff;padding:44px 36px 40px;display:flex;justify-content:space-between;align-items:flex-end;gap:24px;flex-wrap:wrap}
+.hero .k{font-family:var(--mono);font-size:12px;color:rgba(255,255,255,.8)}
+.hero h1{margin:.4rem 0 0;font-size:clamp(34px,5vw,58px);line-height:1.02;font-weight:600;letter-spacing:-.04em;color:#fff}
+.hero h1 em{font-family:var(--serif);font-style:italic;font-weight:400}
+.hero p{margin:.7rem 0 0;max-width:560px;color:rgba(255,255,255,.88);font-size:16px}
+.hero .acts{display:flex;gap:10px;flex-wrap:wrap}
+.hero .acts a{display:inline-flex;align-items:center;height:46px;padding:0 20px;border-radius:999px;text-decoration:none;font-weight:600;font-size:15px}
+.hero .acts a.light{background:#fff;color:var(--ink)}
+.hero .acts a.glass{background:rgba(255,255,255,.12);border:1px solid rgba(255,255,255,.35);color:#fff}
+.kicker{font-family:var(--mono);font-size:12px;color:var(--blue);margin:48px 0 6px}
+h2.sec{margin:0 0 6px;font-size:32px;line-height:1.1;font-weight:600;letter-spacing:-.03em}
+h2.sec em{font-family:var(--serif);font-style:italic;font-weight:400;color:var(--blue)}
+.coverage{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));border:1px solid var(--line);border-radius:18px;overflow:hidden;background:var(--surface);margin-top:16px}
+.coverage div{padding:16px 18px;border-right:1px solid var(--line);border-bottom:1px solid var(--line)}
+.coverage strong{display:block;text-transform:capitalize;font-size:15px;font-weight:600}
+.coverage p{color:var(--muted);font-family:var(--mono);font-size:12px;margin:.3rem 0 0}
+.note{margin:14px 0 0;font-size:14px;color:var(--muted);max-width:820px}
+.cov-summary{display:flex;flex-wrap:wrap;gap:8px;margin:14px 0}
+.cov-summary span{display:inline-flex;align-items:center;gap:8px;height:34px;padding:0 14px;border-radius:999px;border:1px solid var(--line);background:var(--surface);font-size:14px}
+.cov{display:grid;grid-template-columns:repeat(2,1fr);gap:10px}
+.cov-row{padding:18px 20px;border-radius:18px;background:var(--surface);border:1px solid var(--line);display:flex;flex-direction:column;gap:8px}
+.cov-head{display:flex;align-items:center;gap:10px}
+.cov-id{font-family:var(--mono);font-size:12px;color:var(--muted);min-width:22px}
+.cov-test{flex:1;margin:0;font-size:17px;font-weight:600}
+.cov-chip{font-family:var(--mono);font-size:11px;padding:3px 10px;border-radius:999px;border:1px solid;white-space:nowrap}
+.cov-chip.protected{color:var(--vine);background:#EDF7F0;border-color:#BFE3CB}
+.cov-chip.partial{color:#92400E;background:#FEF6E7;border-color:#F8DDA6}
+.cov-chip.gap{color:var(--pome);background:#FDF0F0;border-color:#F5C6C6}
+.cov-does{margin:0;font-size:15px;line-height:1.5;color:#3A3A38}
+.cov-gap{margin:0;font-size:14px;line-height:1.5;color:var(--muted);padding:9px 12px;border-radius:12px;background:var(--paper)}
+.cov-gap b{color:var(--ink)}
+.cov-proof{margin:auto 0 0;padding-top:6px;border-top:1px dashed var(--line);font-family:var(--mono);font-size:11px;color:var(--blue)}
+details.covwrap>summary{cursor:pointer;list-style:none;display:inline-flex;align-items:center;gap:8px;height:38px;padding:0 16px;border-radius:999px;border:1px solid var(--line);background:var(--surface);font-size:14px;font-weight:500}
+details.covwrap>summary::-webkit-details-marker{display:none}
+details.covwrap[open]>summary{margin-bottom:12px}
+.toolbar{display:flex;gap:12px;align-items:center;flex-wrap:wrap;margin:16px 0 18px;font-size:14px}
+.toolbar label{display:flex;align-items:center;gap:8px;font-weight:500}
+select{max-width:100%;width:auto;min-height:40px;border-radius:999px;padding:0 14px;background:var(--surface)}
+#connection{display:inline-flex;align-items:center;gap:8px;height:32px;padding:0 14px;border-radius:999px;background:var(--surface);border:1px solid var(--line);font-family:var(--mono);font-size:12px;color:var(--vine)}
+#connection::before{content:"";width:7px;height:7px;border-radius:50%;background:currentColor}
+.events{display:grid;gap:8px}
+.event{background:var(--surface);border:1px solid var(--line);border-left:3px solid var(--blue);padding:14px 18px;border-radius:14px;overflow-wrap:anywhere}
+.event.bad{border-left-color:var(--pome)}
+.event.warn{border-left-color:var(--sun)}
+.event>.muted{font-family:var(--mono);font-size:12px}
 .row{display:flex;gap:12px;justify-content:space-between;flex-wrap:wrap;align-items:center}
-.pill{font-weight:700;font-size:12px;padding:3px 10px;border-radius:999px;background:rgba(167,139,250,.10);border:1px solid rgba(167,139,250,.32);color:#C4B5FD}
-.event.bad .pill{background:rgba(248,113,113,.08);border-color:rgba(248,113,113,.38);color:#F87171}
-.event details{margin-top:10px}
-.event summary{cursor:pointer;color:#A78BFA;font-size:13px;font-weight:600}
-.event details .row{padding:6px 10px;border-radius:8px;background:#1F1F28;margin-top:4px;font-size:13px}
-.event pre{white-space:pre-wrap;overflow-wrap:anywhere;background:#0E0E13;border:1px solid rgba(255,255,255,.08);border-radius:10px;padding:12px;font-size:12px;color:#C2C2CC}
+.pill{font-family:var(--mono);font-size:11px;padding:3px 10px;border-radius:999px;background:#EEF1FF;border:1px solid #CBD3FF;color:var(--blue)}
+.event.bad .pill{background:#FDF0F0;border-color:#F5C6C6;color:var(--pome)}
+.event details{margin-top:8px}
+.event summary{cursor:pointer;color:var(--blue);font-size:13px;font-weight:500}
+.event details .row{padding:6px 10px;border-radius:8px;background:var(--paper);margin-top:4px;font-size:13px}
+.event pre{white-space:pre-wrap;overflow-wrap:anywhere;background:#0F0F12;color:#D4D4DA;border-radius:10px;padding:12px;font-size:12px}
 h1{margin:0}
 button{font:inherit;padding:8px}
-.empty{padding:28px;background:#16161D;border:1px dashed rgba(255,255,255,.14);border-radius:18px;color:#8C8C99;text-align:center}
-a{color:#A78BFA}
+.empty{padding:28px;background:var(--surface);border:1px dashed rgba(18,18,18,.2);border-radius:18px;color:var(--muted);text-align:center}
+@media (max-width:760px){.cov{grid-template-columns:1fr}.hero{padding:30px 22px}}
 </style></head><body>
 <div class="sandbox">SANDBOX · დამოუკიდებელი უსაფრთხოების კონტროლი · No real money</div>
-<main><div class="top"><div><h1>Security / უსაფრთხოება</h1><p class="muted">Read-only evidence from the broker, control service and payment lifecycle.</p></div><a href="/app" target="_blank" rel="noopener">Open shopper ↗</a></div>
+<header class="bar"><a class="brand" href="/">OJAKHI</a><nav aria-label="Apps"><a href="/app">User</a><a href="/admin">Admin</a><a href="/security" aria-current="page">Security</a><a href="/lab">Lab</a></nav></header>
+<main>
+<section class="hero"><div><div class="k">// read-only observer</div><h1>Security <em>timeline.</em></h1><p>Evidence from the broker, the Wall and the payment lifecycle, recorded as it happens. უსაფრთხოების ჟურნალი, მხოლოდ წასაკითხად.</p></div>
+<div class="acts"><a class="light" href="/app" target="_blank" rel="noopener">Open shopper ↗</a><a class="glass" href="/lab">Lab</a></div></section>
+
+<div class="kicker">// detectors running now</div>
+<h2 class="sec">What is <em>switched on.</em></h2>
 <div class="coverage" id="coverage"></div>
-<p class="muted">Checks appear only after the backend records them. Missing steps mean <strong>not run</strong>, not passed. A permitted tool call is not a payment approval. Cancellation is guaranteed only before the final payment claim.</p>
+<p class="note">Reported by the backend at start-up. Checks appear only after the backend records them; a missing step means <strong>not run</strong>, not passed. A permitted tool call is not a payment approval. Cancellation is guaranteed only before the final payment claim.</p>
+
+<div class="kicker">// verified test coverage</div>
+<h2 class="sec">What it <em>actually</em> stops.</h2>
+<p class="note">Each row was checked against the code on this branch. Every “Protected” has a test or a lab card behind it.</p>
+<details class="covwrap" open><summary>Show / hide the test matrix</summary>
+<div class="cov-summary" id="covSummary"></div>
+<div class="cov" id="fwMatrix"></div></details>
+
+<div class="kicker">// live timeline</div>
+<h2 class="sec">Every decision, <em>in order.</em></h2>
 <div class="toolbar"><label>View <select id="view"><option value="all">Live timeline</option><option value="incidents">Incidents</option></select></label><label>Trace / request <select id="trace"><option value="">All requests</option></select></label><span id="connection" role="status">Connecting…</span></div>
 <div id="events" class="events" aria-live="polite"></div>
-</main><script>
+</main><script src="/static/coverage.js"></script><script>
+(function(){const c=ojkRenderCoverage(document.getElementById('fwMatrix'));const s=document.getElementById('covSummary');for(const [k,l] of [['protected','Protected'],['partial','Partial'],['gap','Not yet']]){const w=document.createElement('span'),b=document.createElement('b'),d=document.createElement('span');b.textContent=c[k];d.className='cov-chip '+k;d.textContent=l;w.append(b,d);s.append(w)}})();
+
 let cursor=0, epoch='', rows=[], subjects=new Set(), coverageSet=false;
 const view=document.getElementById('view'), trace=document.getElementById('trace'), events=document.getElementById('events'), connection=document.getElementById('connection');
 function incident(r){return /BLOCK|DENY|DENIED|QUARANTINE|REVIEW|refused|UNKNOWN|REDACTED|FAIL|unavailable/i.test(r.outcome+' '+JSON.stringify(r.detail));}
