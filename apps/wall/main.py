@@ -35,7 +35,7 @@ async def lifespan(app):
     yield
 
 
-app = FastAPI(title="Ojakhi Wall", lifespan=lifespan)
+app = FastAPI(title="VeriPay Wall", lifespan=lifespan)
 from apps.wall import admin as _admin  # noqa: E402
 app.include_router(_admin.router)
 from_agent = service_guard(SEC, {"agent"})
@@ -412,7 +412,7 @@ def console_proposal(pid: str, request: Request):
 # =================================================================== agent-facing internal API
 def _user_session(request: Request) -> dict:
     """The agent forwards the shopper's own session cookie; tenant/user are derived here, never taken from the agent."""
-    s = auth.parse(request.headers.get("X-Ojakhi-User-Session"))
+    s = auth.parse(request.headers.get("X-VeriPay-User-Session"))
     if not s or s["role"] != "shopper":
         raise HTTPException(401, detail={"code": "shopper_session_required", "message": "valid shopper session required"})
     return s

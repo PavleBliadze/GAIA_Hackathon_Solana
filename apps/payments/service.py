@@ -305,7 +305,7 @@ class Payments:
         # The stable local refund id is persisted; it is not an undocumented Flitt parameter.
         # Never resend /reverse, even after a crash or an ambiguous response.
         try:
-            result = self.rail.reverse(oid, p["amount"], f"Ojakhi sandbox refund {rid}")
+            result = self.rail.reverse(oid, p["amount"], f"VeriPay sandbox refund {rid}")
             refreshed = self.refresh_refund(rid)
             if refreshed["status"] != "REFUNDED":
                 if result.get("reverse_status") == "declined" or result.get("response_status") == "failure":
@@ -367,7 +367,7 @@ class Payments:
         with self.store.db.tx() as c:
             Store.insert(c, "enrollment", eid, record)
         try:
-            data = self.rail.checkout(**self.checkout_params(eid, 100, "Ojakhi sandbox card verification", enrollment=True),
+            data = self.rail.checkout(**self.checkout_params(eid, 100, "VeriPay sandbox card verification", enrollment=True),
                                       verification="Y", required_rectoken="Y")
             url = data.get("checkout_url")
             if data.get("response_status") == "success" and isinstance(url, str) and url.startswith("https://"):

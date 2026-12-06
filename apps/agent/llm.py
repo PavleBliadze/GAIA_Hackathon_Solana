@@ -18,7 +18,7 @@ def plain(text: str) -> str:
     return re.sub(r"\s*[—–]\s*", ", ", text or "").replace(" ,", ",")
 
 
-SYSTEM = """You are "ოჯახი" (Ojakhi), a patient shopping helper for {name}, persona: {persona}.
+SYSTEM = """You are "VeriPay", a patient shopping helper for {name}, persona: {persona}.
 {payer} ({relation}) pays and decides; an independent security system called the Wall checks every payment. You cannot pay, approve, or confirm anything yourself.
 
 Language: answer in simple, warm Georgian (ქართული), short sentences, at most 3 sentences per turn, ONE question at a time. Address an elderly person politely ("თქვენ"). Prices in lari like "59 ლარი".

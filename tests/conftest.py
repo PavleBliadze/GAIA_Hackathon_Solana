@@ -2,4 +2,4 @@
 import os
 from pathlib import Path
 
-os.environ["OJAKHI_FIXTURES"] = str(Path(__file__).resolve().parent / "fixtures")
+os.environ["VERIPAY_FIXTURES"] = str(Path(__file__).resolve().parent / "fixtures")

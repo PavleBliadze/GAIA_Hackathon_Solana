@@ -52,13 +52,13 @@ class Ctx:
         self.related_offers: list[dict] = []
 
     def wall_get(self, path: str) -> dict:
-        r = wall.get(path, headers={"X-Ojakhi-User-Session": self.cookie})
+        r = wall.get(path, headers={"X-VeriPay-User-Session": self.cookie})
         if r.status_code >= 400:
             raise ToolError(f"wall {r.status_code}: {r.text[:300]}")
         return r.json()
 
     def wall_post(self, path: str, body: dict) -> dict:
-        r = wall.post(path, json=body, headers={"X-Ojakhi-User-Session": self.cookie})
+        r = wall.post(path, json=body, headers={"X-VeriPay-User-Session": self.cookie})
         if r.status_code >= 400:
             try:
                 d = r.json()["detail"]

@@ -394,7 +394,7 @@ def test_bad_provider_signature_is_unknown(env):
 def test_health_auth_and_disabled_reconciler(env):
     assert env.client.get("/health").json() == {"ok": True, "service": "payments"}
     assert env.app.state.reconciler_task is None
-    assert env.client.get("/internal/operations/x", headers={"X-Ojakhi-Service-Token": "bad"}).status_code == 401
+    assert env.client.get("/internal/operations/x", headers={"X-VeriPay-Service-Token": "bad"}).status_code == 401
     assert env.client.post("/internal/operations", headers=GATEWAY_HEADERS, json={"grant": env.grant()}).status_code == 401
 
 

@@ -1,4 +1,4 @@
-# Ojakhi (ოჯახი): Stage 1 prototype (for review)
+# VeriPay (Verified Payment): Stage 1 prototype (for review)
 
 **Mom chooses. Family pays. Every payment has explicit authority.**
 An elderly parent shops by Georgian voice or text. The card owner (an adult child) approves on their phone before any money moves. An **independent Wall** (deterministic, not an LLM) is the only path to money.
@@ -7,7 +7,7 @@ An elderly parent shops by Georgian voice or text. The card owner (an adult chil
 
 ## Start it
 ```powershell
-cd ojakhi
+cd GAIA_Hackathon
 copy .env.example .env      # then fill OPENAI_API_KEY (used for the agent, speech-to-text and voice replies)
 .venv\Scripts\python scripts\run_all.py            # starts all 5 services with FRESH data, Ctrl+C stops
 .venv\Scripts\python scripts\run_all.py --keep     # same, but keeps the previous run's data
@@ -20,7 +20,7 @@ First time on a new machine: `py -3.12 -m venv .venv`, then `.venv\Scripts\pytho
 - Without it: conversational keyword search asks for a specific item when the request is broad. A matching purchase request selects the cheapest delivered offer; browsing does not submit. Voice input falls back to Chrome's built-in `ka-GE` recognition with no spoken replies.
 - Everything else works the same in every mode.
 
-Configuration is read from the process environment, then `ojakhi/.env`, then the workspace `.env`; empty template values do not hide a configured workspace API key. Product search accepts conversational Georgian, common inflections and synonyms, English and familiar transliterations. If the exact item is unavailable, the chat shows related in-stock offers for the shopper to choose; it never automatically orders a substitute. When no related item exists, it names actual available catalog products to help the shopper continue.
+Configuration is read from the process environment, then the project `.env`, then the workspace `.env`; empty template values do not hide a configured workspace API key. Product search accepts conversational Georgian, common inflections and synonyms, English and familiar transliterations. If the exact item is unavailable, the chat shows related in-stock offers for the shopper to choose; it never automatically orders a substitute. When no related item exists, it names actual available catalog products to help the shopper continue.
 
 ## The two apps (one origin: http://localhost:8000)
 | App | URL | What it does |

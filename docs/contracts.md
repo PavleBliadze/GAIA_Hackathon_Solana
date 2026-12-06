@@ -1,4 +1,4 @@
-# Ojakhi service contracts (v0.1, Stage 1 prototype)
+# VeriPay service contracts (v0.1, Stage 1 prototype)
 
 Five FastAPI processes on localhost. Each has **its own SQLite file** (`data/<service>.db`, via
 `packages/contracts/db.py`) and reads **only its own** `secrets/<service>/` folder plus `secrets/public/`.
@@ -17,7 +17,7 @@ Run a service: `.venv/Scripts/python -m uvicorn apps.<svc>.main:app --port <port
 ## Common rules
 - Money: **integer tetri** everywhere (`5900` = 59.00 GEL). Currency is always `"GEL"`. Floats in signed objects are rejected.
 - Service auth: every `/internal/*`, `/acp/*`, `/catalog/*`, `/returns*`, `/lab/*` and `/mcp` route requires the headers
-  `X-Ojakhi-Service` and `X-Ojakhi-Service-Token`. Use `packages.contracts.svc.service_guard(SEC, {...allowed})`.
+  `X-VeriPay-Service` and `X-VeriPay-Service-Token`. Use `packages.contracts.svc.service_guard(SEC, {...allowed})`.
   Callers allowed: merchant ← agent, wall, gateway · wall ← agent, payments, gateway · payments ← wall, gateway.
 - Outbound calls to another service: `packages.contracts.svc.ServiceClient(SEC, "<target>")`.
 - Signed objects are **envelopes** `{"payload": {...}, "kid": "...", "sig": "..."}` produced by
@@ -137,7 +137,7 @@ payment_grant payload:
 ```json
 {"type":"payment_grant","aud":"payments","operation_id":"op_…","mode":"saved_card|hosted_checkout",
  "tenant_id":"t_nino","payer_id":"giorgi","checkout_id":"cs_…","revision_hash":"…","merchant_id":"m_elit",
- "flitt_merchant_id":1549901,"amount":4900,"currency":"GEL","description":"Ojakhi sandbox order",
+ "flitt_merchant_id":1549901,"amount":4900,"currency":"GEL","description":"VeriPay sandbox order",
  "expires_at":1764950900,"nonce":"…"}
 ```
 refund_grant payload:

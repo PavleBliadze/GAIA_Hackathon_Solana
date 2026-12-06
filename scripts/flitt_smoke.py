@@ -57,18 +57,18 @@ def main() -> int:
         elif args.recurring:
             oid = "smoke_rec_" + uuid4().hex
             attempt("recurring", oid, 50)
-            result = rail.recurring(order_id=oid, order_desc="Ojakhi sandbox smoke recurring", amount=50,
+            result = rail.recurring(order_id=oid, order_desc="VeriPay sandbox smoke recurring", amount=50,
                                     currency="GEL", rectoken=args.recurring)
             report("recurring", oid, result)
             report("status", oid, rail.status(oid))
         elif args.reverse:
             attempt("reverse", args.reverse, args.amount)
-            report("reverse", args.reverse, rail.reverse(args.reverse, args.amount, "Ojakhi sandbox smoke refund"))
+            report("reverse", args.reverse, rail.reverse(args.reverse, args.amount, "VeriPay sandbox smoke refund"))
             report("status", args.reverse, rail.status(args.reverse))
         else:
             for verification in (False, True):
                 oid = ("smoke_enr_" if verification else "smoke_pay_") + uuid4().hex
-                params = {"order_id": oid, "order_desc": "Ojakhi sandbox smoke checkout", "amount": 100,
+                params = {"order_id": oid, "order_desc": "VeriPay sandbox smoke checkout", "amount": 100,
                           "currency": "GEL", "lifetime": 900,
                           # Smoke orders belong to this script, not the payments service's DB.
                           "response_url": f"{public_base_url()}/payer",
