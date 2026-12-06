@@ -16,6 +16,8 @@ the order counts as paid. See [Solana track](#solana-track-on-chain-settlement-w
 
 ## Demo video
 
+[![VeriPay demo (plays on its own, 3x speed): click for the full 2-minute video](docs/media/demo-preview.gif)](docs/media/Demo.mp4)
+
 **[▶ Watch the demo (2 min, MP4)](docs/media/Demo.mp4)**: User app, Admin app and Firewall dashboard,
 end to end:
 
