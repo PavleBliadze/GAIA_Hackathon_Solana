@@ -55,6 +55,15 @@ can fail on demand (`rec_nsf`, timeouts, duplicate callbacks), which a demo need
 promise. Both sit behind one `Rail` interface in `payments/`, the only service holding card references.
 **Cost:** two code paths to keep honest; the rail contract is tested against both.
 
+### A third rail on Solana Devnet, with the spending cap on-chain
+For the Solana Track. A test SPL token ("VeriPay Test GEL", 1 token = 1 GEL) keeps budgets in GEL with no exchange
+rate and no dependency on a stablecoin faucet. The sponsor's `ApproveChecked` allowance makes the cap a rule the
+chain enforces: even someone holding the payments key can't move more. Each transfer carries a memo naming the
+order, and the order is paid only after the transaction is read back and matched. **Cost:** the cap limits the
+amount, not the recipient (control's mandate and the receipt check cover that); the allowance has no expiry; and
+settlement is immediate, so the veto-window hold stays on the card rails. We use the standard Token and Memo
+programs rather than a custom program, which leaves less to audit but means no on-chain escrow.
+
 ### Flitt purchases are pre-authorisations
 Ojakhi's Flitt client charged immediately. We added `preauth=Y` plus `/capture` so the veto window means the
 same on both rails: approved = held, captured when the window closes or straight away after an approval,

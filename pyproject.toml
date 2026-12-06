@@ -18,6 +18,8 @@ dependencies = [
     "sse-starlette>=2.1",
     "python-multipart>=0.0.9",
     "tzdata>=2026.6",
+    "solana>=0.36",  # Solana devnet rail (spl token + memo instructions)
+    "solders>=0.21",
 ]
 
 [dependency-groups]

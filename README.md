@@ -10,11 +10,13 @@ choice and buys. Purchases inside the rules go through on their own. Unusual one
 Built for the National AI Hackathon 2026 (GAIA × TBC), directions 01–05: mandates and human control, agent
 security, an agent-ready Georgian merchant, a Georgian shopping agent, and refunds.
 
+**Also entered in the Solana Track:** approved purchases can settle on **Solana Devnet** in a test SPL token,
+under a spending cap the sponsor sets on-chain, and every payment is read back from the chain and checked before
+the order counts as paid. See [Solana track](#solana-track-on-chain-settlement-with-a-sponsor-set-spending-cap) and the [pitch deck (PDF)](docs/VeriPay_Pitch_Deck.pdf).
+
 ## Demo video
 
-[![VeriPay demo: click for the full 4-minute video](docs/media/veripay-demo-preview.gif)](docs/media/VeriPay_Demo.mp4)
-
-**[▶ Watch the full demo (4 min, MP4)](docs/media/VeriPay_Demo.mp4)**: User app, Admin app and Firewall dashboard,
+**[▶ Watch the demo (2 min, MP4)](docs/media/Demo.mp4)**: User app, Admin app and Firewall dashboard,
 end to end:
 
 1. **Family.** Lamara (71) types „ჩაიდანი გამიფუჭდა“. The agent checks her allowance, compares shops and
@@ -49,6 +51,9 @@ organisation's default rail is the real Flitt sandbox (see [Payments](#payments-
   agent compared, so the approver can also *suggest* a cheaper one.
 - **Runs on Georgian rails today.** It uses tPay holds, completion, saved cards and refunds, plus a real
   Flitt sandbox. Three proposals for TBC cover what's missing.
+- **And on Solana Devnet.** The same mandate-controlled flow can settle in a test SPL token. The sponsor's
+  on-chain allowance caps what the payments key can ever move, and each transfer carries a memo binding it to
+  the order and is verified on-chain before the order is paid.
 - **A layered firewall that is honest about its limits.** Detection only escalates. Blocking is done by
   structure and policy (see [Firewall](#firewall-layered-defence)).
 
@@ -61,6 +66,7 @@ organisation's default rail is the real Flitt sandbox (see [Payments](#payments-
 - [How the AI solves the task](#how-the-ai-solves-the-task)
 - [Standards: AP2, UCP, MCP](#standards-ap2-ucp-mcp)
 - [Payments: Flitt sandbox and TBC tPay](#payments-flitt-sandbox-and-tbc-tpay)
+- [Solana track: on-chain settlement](#solana-track-on-chain-settlement-with-a-sponsor-set-spending-cap)
 - [Control and security](#control-and-security) · [Firewall: layered defence](#firewall-layered-defence)
 - [What is real and what is mock](#what-is-real-and-what-is-mock)
 - [Tests](#tests)
@@ -158,7 +164,7 @@ organisation's rail on `/lab`. Flitt test cards: `4444555511116666` (approved), 
 | merchants | 8003 | MCP at `/{zoommer,extra,dressup,gpc}/mcp`, `/{shop}/.well-known/ucp`, product photos at `/media` |
 | agent | 8004 | `/v1/chat/sessions/...` (SSE), `/v1/voice/*`, dev chat page at `/chat` |
 | notifier (mock) | 8005 | inbox and SSE stream per member |
-| payments | 8006 | the only code that talks to a bank: Flitt sandbox and mock tPay rails, saved cards, reconciliation |
+| payments | 8006 | the only code that talks to a bank or chain: Flitt sandbox, mock tPay and Solana devnet rails, saved cards, reconciliation |
 
 ## Architecture
 
@@ -173,6 +179,7 @@ flowchart LR
     MG -- hold / capture / refund --> PY[Payments<br/>rails, saved cards]
     PY -- REST --> FL[Flitt sandbox<br/>REAL]
     PY -- tPay REST --> TB[Mock TBC tPay]
+    PY -- TransferChecked + Memo,<br/>verified by getTransaction --> SOL[Solana Devnet<br/>REAL, test token]
     FL & TB -- callback, verified by status --> PY
     CT --> NT[Mock notifier]
 ```
@@ -291,6 +298,40 @@ sandbox is a `TBC_BASE_URL` change. Mock-only behaviour is labelled in code and 
 3. A **push-to-app payment approval API**: CIBA is SMS-only and documented for login.
 
 Details are in [docs/decisions.md](docs/decisions.md#4-what-wed-ask-tbc-for-proposals-not-implemented-by-tbc).
+
+## Solana track: on-chain settlement with a sponsor-set spending cap
+
+VeriPay can also settle an approved purchase on **Solana Devnet** (test tokens only, never mainnet). It is a third
+payment rail next to Flitt and mock tPay, so the whole agentic flow stays the same: the spender asks the agent in
+Georgian, the agent compares shops and proposes, **control** (no LLM) applies the rules and approvals and signs the
+single-use payment mandate, the merchant consumes it, and the payments service settles on-chain.
+
+| What | How |
+|---|---|
+| Token | **VeriPay Test GEL**, our own SPL mint on devnet, 6 decimals, 1 token = 1 GEL (no FX quote, budgets in GEL match exactly) |
+| Settlement | One transaction: SPL `TransferChecked` (sponsor token account → merchant token account) + a `Memo` binding order id, payment id, shop and amount |
+| On-chain authorization | The sponsor signs `ApproveChecked` once, giving the payments service's **delegate key** an allowance (the spending cap). The service never holds the sponsor's key. Even with the delegate key, nobody can move more than the cap: the Token Program enforces it |
+| Verification | The order becomes `PAID` only after the payments service reads the transaction back (`getTransaction`, confirmed) and checks it succeeded **and** that source, destination, mint, delegate authority, exact amount and memo all match. Otherwise `FAILED receipt_mismatch` |
+| Failure scenario | A purchase above the remaining cap is rejected by the chain at preflight → `onchain_spending_cap_exceeded`, nothing moves, the order stays unpaid and the agent tells the spender |
+| Safety | The RPC's genesis hash must be devnet's, or nothing is signed. Keys live in `.keys/solana/` (git-ignored). The agent has no Solana key and no tool that can pay an address |
+| AI agent ↔ Solana | The agent calls `complete_checkout(cart_id, payment_mandate_id)` over MCP. That is the only way a transfer starts, and only for the mandate control signed |
+
+Run it:
+
+```bash
+python -m scripts.solana_setup            # devnet keys, test token, accounts, cap (fund the printed address at faucet.solana.com if the airdrop is refused)
+python -m scripts.solana_demo             # pays a 94 GEL order and verifies it, then shows the chain refusing an over-cap order
+# full flow: start the stack, then on /lab press "Rail: Solana devnet" for the family organisation and shop on /app
+```
+
+Code: [payments/rails/solana_devnet.py](payments/rails/solana_devnet.py), [scripts/solana_setup.py](scripts/solana_setup.py),
+[scripts/solana_demo.py](scripts/solana_demo.py).
+Devnet transactions: `scripts.solana_demo` writes them with Explorer links to `docs/solana-evidence.md`.
+
+**Limits (honest):** the merchant is simulated and the token is our own test token. The cap limits how much can leave the
+sponsor's account, not where it goes (recipient binding is enforced off-chain by control's mandate and checked again
+when verifying the receipt). Solana settles immediately, so the veto-window flow (hold, then capture) stays on the card
+rails; void is refused on Solana and a refund is a merchant-signed transfer back to the sponsor's account.
 
 ## Control and security
 
@@ -421,6 +462,7 @@ doesn't allow them**; AI detection adds early warnings.
 | Catalog data | **Real public product data** from Zoommer, Extra and Dressup (about 2,160 products), collected once into JSON, plus 10 curated pharmacy items with local photos. Not affiliated with these shops. Poisoned listings for red-team scenes are marked only in seed metadata |
 | Merchant checkout and order backends | **Simulated** |
 | Flitt | **Real sandbox** (pay.flitt.com, public test merchant, test cards). No real money |
+| Solana | **Real Devnet** code path (SPL token transfer + memo, on-chain allowance cap, on-chain verification). The token is our own test mint "VeriPay Test GEL"; the receiving merchant wallet is simulated. Never mainnet |
 | TBC tPay | **Mock** with the real API shape (`mock_tbc/`). Mock-only: fixed-outcome saved cards (`rec_ok`, `rec_nsf`, …), the `X-Mock-Scenario` failure header, de-duplication by `merchantPaymentId`, callbacks to a per-merchant URL, the admin endpoints, the checkout page |
 | TBC proposals (delegated token, consent limits, push approval) | **Proposals only**; not implemented anywhere |
 | SMS / Telegram notifications | **Mock**, shown in the UI |
@@ -429,7 +471,7 @@ doesn't allow them**; AI detection adds early warnings.
 | AI scam review | **Real** LLM call when `FIREWALL_AI` is on; escalate-only |
 | Signing keys | **Mock** Ed25519 keys generated locally into `.keys/` (git-ignored) |
 | LLM | **Real** provider via `.env`; a scripted stand-in for tests and the offline demo |
-| Money | **None.** No real cards, no production keys |
+| Money | **None.** No real cards, no production keys, no mainnet funds |
 
 ## Tests
 

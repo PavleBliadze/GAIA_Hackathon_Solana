@@ -29,3 +29,9 @@ flow-real:
 
 compose:
 	docker compose up --build
+
+solana-setup:  ## Solana devnet: test token, accounts, on-chain spending cap
+	uv run python -m scripts.solana_setup
+
+solana-demo:   ## Solana devnet: one verified payment + one over-cap refusal, writes docs/solana-evidence.md
+	uv run python -m scripts.solana_demo

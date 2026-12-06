@@ -135,7 +135,7 @@ def build_lab(be, store: DocStore, local_only: Callable[[Request], bool], produc
    <form method="post" action="/lab/act" class="row" style="margin-top:.6rem"><input type="hidden" name="act" value="onboarding"><select name="org" style="width:auto">{org_sel}</select>
     <button class="btn">Onboarding from scratch (first-run wizard)</button></form>
    <form method="post" action="/lab/act" class="row" style="margin-top:.6rem"><input type="hidden" name="act" value="rail"><select name="org" style="width:auto">{org_sel}</select>
-    <button class="btn" name="rail" value="flitt_sandbox">Rail: Flitt sandbox</button><button class="btn" name="rail" value="tbc_mock">Rail: mock tPay</button></form>
+    <button class="btn" name="rail" value="flitt_sandbox">Rail: Flitt sandbox</button><button class="btn" name="rail" value="tbc_mock">Rail: mock tPay</button><button class="btn" name="rail" value="solana_devnet">Rail: Solana devnet</button></form>
    <form method="post" action="/lab/act" class="row" style="margin-top:.6rem"><input type="hidden" name="act" value="nsf"><select name="org" style="width:auto">{org_sel}</select>
     <button class="btn">Card: insufficient funds (mock tPay rec_nsf, every shop)</button></form>
    <form method="post" action="/lab/act" style="margin-top:.6rem"><input type="hidden" name="act" value="fault"><button class="btn block">Fault: next payment dispatch times out (→ UNKNOWN → reconcile, no double charge)</button></form>

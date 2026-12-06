@@ -39,6 +39,13 @@ def build_rails(*, tbc_http: httpx.AsyncClient | None = None, flitt_http: httpx.
     if s.flitt_enabled:
         rails["flitt_sandbox"] = FlittRail(FlittClient(s.flitt_merchant_id, s.flitt_secret, http=flitt_http),
                                            callback_url=f"{public}/flitt/callback", return_url=f"{public}/pay/return")
+    try:  # Solana DEVNET rail, only when scripts/solana_setup.py has created its accounts (test tokens only)
+        from .rails.solana_devnet import SolanaDevnetRail, load_config
+        cfg = load_config()
+        if cfg:
+            rails["solana_devnet"] = SolanaDevnetRail(cfg)
+    except Exception as e:
+        log.warning("solana_devnet rail not loaded: %s", e)
     return rails
 
 

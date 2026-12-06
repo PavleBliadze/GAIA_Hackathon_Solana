@@ -2,8 +2,8 @@
 
 Eight processes, each with its own state. The **control service** is the only component that can authorise
 money, and it contains no LLM. The agent proposes; control decides; the merchant charges only with a mandate
-control signed; the **payments service** is the only code that talks to a bank: the real Flitt sandbox, or a
-mock with TBC tPay's real API shape. The browser talks only to the **gateway**.
+control signed; the **payments service** is the only code that talks to a bank: the real Flitt sandbox, a
+mock with TBC tPay's real API shape, or Solana Devnet (a test SPL token under an on-chain spending cap). The browser talks only to the **gateway**.
 
 ## Components
 
@@ -31,6 +31,7 @@ flowchart TB
         PY["Payments :8006<br/>rails, saved cards,<br/>UNKNOWN reconciliation"]
         FL["Flitt sandbox (REAL)<br/>preauth, capture, reverse"]
         TB["MOCK TBC tPay :8001<br/>same paths and fields as tPay,<br/>checkout page, admin"]
+        SOL["Solana Devnet (REAL, test token)<br/>TransferChecked + Memo,<br/>ApproveChecked cap"]
     end
 
     SP & AP & SO --> GW
@@ -43,6 +44,7 @@ flowchart TB
     MG -- "consume mandate, order events<br/>(HMAC service auth)" --> CT
     MG -- "hold / capture / void / refund<br/>(HMAC service auth)" --> PY
     PY -- "signed REST" --> FL
+    PY -- "transfer, then getTransaction check" --> SOL
     PY -- "REST (tPay shape)" --> TB
     FL & TB -- "callback (verified by status / GET)" --> PY
     PY -- "payment events" --> MG
@@ -142,3 +144,21 @@ Transitions are a whitelist (`control/payments.py`); anything else raises and is
 PENDING_APPROVAL/AUTHORIZED reserve; DENIED/REJECTED/EXPIRED/FAILED/VOIDED release; CAPTURED releases the
 reservation and books the confirmed amount; returns book refunds. Available budget counts pending holds.
 A background job captures or voids any hold still open after 28 days, inside tPay's 30-day completion limit.
+
+## Solana Devnet rail
+
+`payments/rails/solana_devnet.py` implements the same `Rail` interface as Flitt and mock tPay, so control,
+merchants and the agent are unchanged. Selecting it for an organisation on `/lab` routes that organisation's
+payments on-chain.
+
+1. The sponsor signs `ApproveChecked` once (`scripts/solana_setup.py`): the payments service's delegate key may
+   move at most the cap from the sponsor's token account. The service never has the sponsor's key.
+2. `hold()` builds one transaction: SPL `TransferChecked` (sponsor token account to the merchant's token account,
+   signed by the delegate) plus a `Memo` with order id, payment id, shop and amount. It checks the RPC's genesis
+   hash first, so it signs nothing for any cluster but devnet.
+3. Preflight rejection (for example over the cap) is `RailDeclined` with `onchain_spending_cap_exceeded`; a send
+   timeout is `UNKNOWN` and is never resent (a new blockhash would mean a second payment).
+4. `status()` reads the transaction back (`getTransaction`, confirmed) and returns `PAID` only if it succeeded and
+   source, destination, mint, authority, amount and memo all match; otherwise `FAILED receipt_mismatch`.
+5. Settlement is immediate: `capture` is a no-op, `void` is refused, and a refund is a merchant-signed transfer back
+   to the sponsor's token account.
