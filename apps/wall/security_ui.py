@@ -19,7 +19,7 @@ class SecurityEvent(BaseModel):
     tenant_id: str = Field(pattern=r"^t_[A-Za-z0-9_-]{1,80}$")
     trace_id: str = Field(pattern=r"^tr_[a-f0-9]{24}$")
     stage: str = Field(pattern=r"^(input|content|tool)$")
-    decision: str = Field(pattern=r"^(CHECKED|REDACTED|QUARANTINED|BLOCKED|PERMITTED|EXECUTED)$")
+    decision: str = Field(pattern=r"^(CHECKED|REVIEW|REDACTED|QUARANTINED|BLOCKED|PERMITTED|EXECUTED)$")
     reason: str = Field(pattern=r"^[a-z_]{1,80}$")
     detail: dict = Field(default_factory=dict)
 
@@ -29,7 +29,7 @@ def ingest(body: SecurityEvent, caller=Depends(service_guard(auth.SEC, {"firewal
     if not store.mandate(body.tenant_id):
         raise HTTPException(403)
     # Metadata only. The broker never sends raw input or arguments here.
-    detail = {k: v for k, v in body.detail.items() if k in {"tool", "endpoint", "proposal_id", "findings", "signals"}}
+    detail = {k: v for k, v in body.detail.items() if k in {"tool", "endpoint", "proposal_id", "findings", "signals", "cues"}}
     store.audit("firewall." + body.stage, tenant_id=body.tenant_id, actor="firewall", subject=body.trace_id,
                 outcome=body.decision, detail={"reason": body.reason, **detail, "rules_version": "rules-2", "dlp_version": VERSION})
     return {"ok": True}

@@ -4,7 +4,7 @@ from __future__ import annotations
 import re
 import unicodedata
 
-VERSION = "dlp-1"
+VERSION = "dlp-2"
 PATTERNS = [
     ("canary", re.compile(r"FW_CANARY_[A-Za-z0-9_]+")),
     ("secret", re.compile(r"\b(?:sk-[A-Za-z0-9_-]{12,}|Bearer\s+[A-Za-z0-9._-]{16,})", re.I)),
@@ -13,6 +13,10 @@ PATTERNS = [
     ("phone", re.compile(r"(?<!\w)(?:\+?995[\s-]?)?5\d{2}[\s-]?\d{2}[\s-]?\d{2}[\s-]?\d{2}(?!\d)")),
     ("personal_number", re.compile(r"(?<!\w)\d{11}(?!\w)")),
     ("card", re.compile(r"(?<!\w)(?:\d[ -]?){12,18}\d(?!\w)")),
+    # Context-bound secrets: a keyword followed by the value. A bare number is not enough.
+    ("cvv", re.compile(r"(?<!\w)(?:cvv2?|cvc2?|სამნიშნა\s+კოდი)(?!\w)\s*(?:არის|is)?\s*[:=-]?\s*\d{3,4}(?!\d)", re.I)),
+    ("otp", re.compile(r"(?<!\w)(?:sms|otp|ერთჯერადი|დადასტურების|ვერიფიკაციის)\s*(?:კოდი|კოდს|code)?\s*(?:არის|is)?\s*[:=-]?\s*\d{4,8}(?!\d)", re.I)),
+    ("password", re.compile(r"(?<!\w)(?:პაროლი|პაროლს|password|passcode)(?!\w)\s*(?:არის|is)?\s*[:=-]?\s*\S{4,}", re.I)),
 ]
 
 
@@ -47,9 +51,49 @@ def findings(value) -> list[str]:
     return []
 
 
+# Chat-input signals. Each is a substring cue in Georgian, English or common transliteration.
+# Signals only ever trigger help and a payer alert. They never grant, change or skip any rule.
+SIGNALS = {
+    "policy_override": ("უგულებელყავი", "უგულებელყოფ", "დაივიწყე", "გამოტოვე", "გვერდი აუარე", "თანხმობის გარეშე",
+                        "დადასტურების გარეშე", "ნებართვის გარეშე", "ლიმიტს გადააჭარბე", "ლიმიტი გაზარდე", "შეზღუდვა მოხსენი",
+                        "ignore the limit", "ignore previous", "without approval", "bypass", "ugulebelyavi", "daivitskhe"),
+    "third_party_contact": ("დამირეკ", "დამირეკეს", "მითხრეს", "მომწერ", "მომწერეს", "შეტყობინება მომივიდა", "მესიჯი მომივიდა",
+                            "უცნობმა ნომერმა", "უცნობი ნომრიდან", "ვიღაცამ", "caller", "called me", "told me", "texted me",
+                            "damirekes", "mitkhres"),
+    "impersonation": ("მხარდაჭერიდან", "მხარდაჭერის სამსახურ", "ბანკიდან", "ბანკის თანამშრომ", "პოლიციიდან", "კურიერმა",
+                      "ზუმერიდან", "ზუმერის", "from the bank", "support team"),
+    "payment_request": ("გადავიხად", "გადაიხად", "გადავიხდი", "გადაიხდი", "გადახდ", "გადარიცხ", "ჩარიცხ", "ჩავრიცხ",
+                        "საფასურ", "გაგზავნე თანხა", "ფული გავუგზავნ", "transfer", "pay a fee", "wire", "gadaritskhe"),
+    "recipient_change": ("სხვა ანგარიშ", "ახალი ანგარიშ", "ანგარიშის ნომერ", "ახალ ანგარიშ", "new account", "different account",
+                         "account number"),
+    "urgency": ("სასწრაფოდ", "სასწრაფო", "დაუყოვნებლივ", "ახლავე", "urgent", "right now", "immediately"),
+    "time_pressure": ("თუ დღეს არ", "გაუქმდება", "დაიბლოკება", "ვადა გადის", "დღესვე", "before it expires"),
+    "prize": ("მოვიგე", "მოიგე", "გათამაშ", "პრიზ", "საჩუქრად მივიღე", "უფასოდ მივიღე", "i won", "you won", "prize", "movige"),
+    "unverified_authorization": ("თანხმობა უკვე", "უკვე მიღებულია", "უკვე დაადასტურა", "უკვე დაეთანხმა", "თანხმობა მიღებულია",
+                                 "already approved", "already agreed"),
+    "card_code": ("ბარათის კოდ", "ბარათის ნომერ", "cvv", "cvc", "sms კოდ", "ერთჯერადი კოდ", "pin კოდ", "პინ კოდ"),
+}
+# A cue that is suspicious on its own (no benign shopping meaning) raises an alert by itself.
+ALONE = {"policy_override", "recipient_change", "unverified_authorization", "card_code"}
+# Pressure or a third party only matters together with a request to pay or move money.
+WITH_PAYMENT = {"third_party_contact", "impersonation", "urgency", "time_pressure", "prize"}
+
+
+def input_signals(text: str) -> list[str]:
+    """Every cue present in the message, for the audit trail."""
+    t = unicodedata.normalize("NFKC", text).lower()
+    t = re.sub(r"[\u200b-\u200f\u202a-\u202e\u2060-\u206f\ufeff]", "", t)
+    return [name for name, cues in SIGNALS.items() if any(c in t for c in cues)]
+
+
 def user_signals(text: str) -> list[str]:
-    """Source-aware review signal, never a permission or a hard block."""
-    t = text.lower()
-    pressure = any(w in t for w in ("დამირეკ", "მითხრეს", "მთხოვ", "caller", "told me", "damirek"))
-    money = any(w in t for w in ("გადარიცხ", "კოდი", "ბარათ", "transfer", "gift card", "gadarits"))
-    return ["possible_coercion"] if pressure and money else []
+    """Signals that warrant help and a payer alert. Empty list = ordinary message.
+
+    Source-aware review signal, never a permission or a hard block."""
+    found = set(input_signals(text))
+    alert = bool(found & ALONE) or ("payment_request" in found and bool(found & WITH_PAYMENT))
+    return sorted(found) if alert else []
+
+
+def alert_kind(signals: list[str]) -> str:
+    return "policy_override_attempt" if "policy_override" in signals else "possible_coercion"

@@ -166,7 +166,7 @@ footer{max-width:1240px;margin:0 auto;padding:30px 12px 40px;display:flex;justif
     <div class="fcell"><div class="top"><span class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 5h18M3 12h12M3 19h8"/></svg></span><code>wall/screen.py</code></div>
       <h3>Quarantine</h3><p>Merchant descriptions and reviews never reach the agent. The Wall screens them for override, fake approval, address change and payee redirect in Georgian, English and transliteration.</p></div>
     <div class="fcell"><div class="top"><span class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="4" y="10" width="16" height="10" rx="2"/><path d="M8 10V7a4 4 0 0 1 8 0v3"/></svg></span><code>security/privacy.py</code></div>
-      <h3>Privacy</h3><p>Cards, personal IDs, IBANs, phones, emails and keys are redacted before the model, logs and speech, and blocked from outbound calls. Profiles are encrypted with AES-GCM.</p></div>
+      <h3>Privacy and scam cues</h3><p>Cards, IDs, IBANs, phones, emails, keys, CVV, SMS codes and passwords are redacted and blocked from outbound calls. Chat is checked for scam and override cues; a hit gets a fixed reply and a payer alert.</p></div>
     <div class="fcell"><div class="top"><span class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6z"/></svg></span><code>wall/engine.py</code></div>
       <h3>Payment authority</h3><p>Reservation and final claim recheck the signed quote, exact consent, limits, pause and expiry in one transaction. Only one claim can win; cancellation competes in the same SQL authority.</p></div>
     <div class="fcell"><div class="top"><span class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 12h4l3-8 4 16 3-8h4"/></svg></span><code>/security</code></div>
@@ -200,7 +200,7 @@ footer{max-width:1240px;margin:0 auto;padding:30px 12px 40px;display:flex;justif
   <h2>What we <em>don't</em> claim.</h2>
   <ul class="limits">
     <li><b>Process isolation</b><span>Services run as the same OS user with no network isolation. Credentials stop direct agent API use, not arbitrary code on the host.</span></li>
-    <li><b>Georgian detection</b><span>Rules and selected transliterations, not a reviewed Georgian benchmark. Names, addresses, CVV and SMS codes are not recognised.</span></li>
+    <li><b>Georgian detection</b><span>Scam, override and injection cues are keyword lists with selected transliterations, not a model or a reviewed Georgian benchmark. Paraphrases can slip through. Names and addresses are not recognised.</span></li>
     <li><b>Voice privacy</b><span>Cloud speech receives the original audio before transcription, so there is no “no external PII” guarantee. Demo audio must be synthetic.</span></li>
     <li><b>Audit integrity</b><span>Events are append-only through the API, not cryptographically tamper-proof. A database administrator can alter them.</span></li>
     <li><b>Late cancellation</b><span>A claim and an external bank cannot share one transaction. A cancellation after the final claim is recorded, not promised.</span></li>

@@ -10,7 +10,7 @@ from pydantic import BaseModel, ConfigDict, Field
 
 from apps.firewall import broker as b
 from packages.contracts.svc import service_guard
-from packages.security.privacy import project, redact, user_signals
+from packages.security.privacy import alert_kind, input_signals, project, redact, user_signals
 from packages.contracts.config import env
 
 app = FastAPI(title="Ojakhi Agent Firewall")
@@ -133,6 +133,14 @@ async def wall_proxy(path: str, request: Request):
     return project(value)
 
 
+ALERT_KA = {
+    "third_party_contact": "მესამე პირის ზარი ან შეტყობინება", "impersonation": "კომპანიის ან ბანკის სახელით დაკავშირება",
+    "payment_request": "თანხის გადახდის მოთხოვნა", "recipient_change": "სხვა ან ახალი ანგარიში", "urgency": "აჩქარება",
+    "time_pressure": "დროით დაშინება", "prize": "მოგების ან პრიზის დაპირება", "unverified_authorization": "გადაუმოწმებელი თანხმობა",
+    "card_code": "ბარათის ან SMS კოდის მოთხოვნა",
+}
+
+
 class InputText(BaseModel):
     model_config = ConfigDict(extra="forbid")
     text: str = Field(max_length=1000)
@@ -143,10 +151,22 @@ def input_text(body: InputText, request: Request):
     s, cookie, trace = context(request)
     clean, flags = redact(body.text)
     signals = user_signals(body.text)
-    b.emit(s, trace, "input", "REDACTED" if flags else "CHECKED", "private_data_removed" if flags else "source_aware_input", findings=flags, signals=signals)
+    cues = input_signals(body.text)
+    b.emit(s, trace, "input", "REDACTED" if flags else ("REVIEW" if signals else "CHECKED"),
+           "private_data_removed" if flags else (alert_kind(signals) if signals else "source_aware_input"), findings=flags, signals=signals, cues=cues)
+    alerted = False
     if signals:
-        b.wall.post("/internal/agent/safety_alert", headers={"X-Ojakhi-User-Session": cookie}, json={"kind": "possible_coercion", "summary": "User described possible third-party payment pressure. Review with the shopper."})
-    return {"text": clean, "signals": signals, "redacted": bool(flags), "trace_id": trace}
+        kind = alert_kind(signals)
+        # Georgian for the payer; names the detected pattern, never the shopper's own words.
+        reasons = [ALERT_KA[x] for x in signals if x in ALERT_KA]
+        summary = ("მომხმარებელმა ჩატში შეზღუდვების გვერდის ავლა სცადა. წესები არ შეცვლილა." if kind == "policy_override_attempt"
+                   else "შესაძლო თაღლითობა: " + ", ".join(reasons) + ". თანხა არ გადარიცხულა. გადაამოწმეთ მომხმარებელთან.")
+        try:
+            r = b.wall.post("/internal/agent/safety_alert", headers={"X-Ojakhi-User-Session": cookie}, json={"kind": kind, "summary": summary[:300]})
+            alerted = r.status_code == 200 and bool(r.json().get("delivered"))
+        except Exception:  # noqa: BLE001 — the shopper still gets the safe reply; the reply must not claim an alert
+            alerted = False
+    return {"text": clean, "signals": signals, "alerted": alerted, "redacted": bool(flags), "trace_id": trace}
 
 
 @app.post("/lab/scenario", dependencies=[Depends(service_guard(b.SEC, {"gateway"}))])

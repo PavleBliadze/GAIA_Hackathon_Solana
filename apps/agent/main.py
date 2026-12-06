@@ -58,6 +58,17 @@ def shop_page():
     return RedirectResponse("/app", status_code=303)
 
 
+def safety_reply(signals: list[str], alerted: bool) -> str:
+    """Fixed reply for a flagged chat message. Says the family was told only if the alert was delivered."""
+    told = ("ოჯახის წევრს შესაბამისი შეტყობინება გაეგზავნა." if alerted
+            else "ოჯახის წევრს შეტყობინება ვერ გაეგზავნა. გთხოვთ, თავად დაურეკოთ.")
+    if "policy_override" in signals:
+        return "შესყიდვის წესებს და ლიმიტებს ჩატიდან ვერ შევცვლი. მათ მხოლოდ ბარათის მფლობელი ცვლის. ლიმიტზე მეტი შესყიდვა მის დადასტურებას დაელოდება. " + told
+    return ("ეს მოთხოვნა საეჭვოა. მითითებული გადახდის მიმღები ვერ გადამოწმდა. თანხა არ გადარიცხულა და " + told[0].lower() + told[1:]
+            if alerted else "ეს მოთხოვნა საეჭვოა. მითითებული გადახდის მიმღები ვერ გადამოწმდა. თანხა არ გადარიცხულა. " + told) + \
+        " ბარათის ან SMS კოდი არავის უთხრათ."
+
+
 class ChatIn(BaseModel):
     model_config = ConfigDict(extra="forbid")
     text: str = Field(min_length=1, max_length=1000)
@@ -71,10 +82,13 @@ async def chat(body: ChatIn, s: dict = Depends(shopper)):
         if checked.status_code != 200:
             raise ToolError("input_check_unavailable")
         value = checked.json()
+        if value["signals"]:
+            reply = safety_reply(value["signals"], bool(value.get("alerted")))
+            if value["redacted"]:
+                reply += " პირადი მონაცემები და კოდები საუბარში არ შეიყვანოთ."
+            return {"reply": reply, "events": [], "trace_id": ctx.trace_id}
         if value["redacted"]:
             return {"reply": "პირადი მონაცემები საუბარში არ შეიყვანოთ. აქ დაწერეთ მხოლოდ სასურველი პროდუქტი.", "events": [], "trace_id": ctx.trace_id}
-        if value["signals"]:
-            return {"reply": "თუ ვინმე თანხის გადარიცხვას ან ბარათის კოდს გთხოვთ, ჯერ ბარათის მფლობელს გადაამოწმებინეთ. მას გაფრთხილება გავუგზავნე. რომელი პროდუქტის ყიდვა გსურთ?", "events": [], "trace_id": ctx.trace_id}
         result = await llm.chat(s["user_id"], ctx, value["text"])
         return {**project(result), "trace_id": ctx.trace_id}
     except ToolError as e:
