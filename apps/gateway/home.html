@@ -1,15 +1,105 @@
 <!doctype html>
 <html lang="ka"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Start</title>
+<title>Ojakhi · Agent Firewall</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700&family=Noto+Sans+Georgian:wght@400;500;600;700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="/static/app.css"><link rel="icon" href="/static/icon.svg"></head>
+<link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&family=Noto+Sans+Georgian:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/static/app.css"><link rel="icon" href="/static/icon.svg">
+<style>
+.lp{position:relative;min-height:100vh;overflow:hidden;background:var(--bg)}
+.lp .swoosh{position:absolute;inset:0;pointer-events:none}
+.lp .swoosh svg{position:absolute;width:140%;left:-20%;top:-38%;height:auto;-webkit-mask-image:linear-gradient(180deg,#000 70%,transparent 96%);mask-image:linear-gradient(180deg,#000 70%,transparent 96%)}
+.lp nav{position:relative;z-index:2;display:flex;align-items:center;gap:28px;max-width:1180px;margin:0 auto;padding:22px 28px}
+.lp nav .brand{display:flex;align-items:center;gap:10px;font-weight:800;font-size:17px;color:var(--text);text-decoration:none}
+.lp nav .links{flex:1;display:flex;justify-content:center;gap:26px}
+.lp nav .links a{color:var(--second);text-decoration:none;font-size:14px;font-weight:500}
+.lp nav .links a:hover{color:var(--text)}
+.lp nav .signin{height:38px;padding:0 18px;font-size:14px}
+.hero{position:relative;z-index:2;max-width:860px;margin:0 auto;padding:90px 24px 40px;text-align:center;display:flex;flex-direction:column;align-items:center;gap:22px}
+.hero .eyebrow{display:inline-flex;align-items:center;gap:8px;height:30px;padding:0 14px;border-radius:999px;border:1px solid var(--line-2);background:rgba(255,255,255,.04);font-size:12px;color:var(--second)}
+.hero .eyebrow .dot{background:var(--ok);box-shadow:0 0 8px var(--ok)}
+.hero h1{margin:0;font-size:clamp(40px,6.4vw,76px);line-height:1.04;font-weight:800;letter-spacing:-.035em;background:linear-gradient(180deg,#fff 55%,#C9C2DE);-webkit-background-clip:text;background-clip:text;color:transparent}
+.hero p{margin:0;max-width:560px;color:var(--second);font-size:17px;line-height:1.6}
+.hero .cta{display:flex;gap:12px;flex-wrap:wrap;justify-content:center}
+.hero .cta .btn{text-decoration:none;height:50px;padding:0 24px}
+.hero .cta .btn .arr{width:26px;height:26px;margin-right:-12px;border-radius:50%;background:#0A0A0D;color:#fff;display:grid;place-items:center;font-size:13px}
+.hero .trust{display:flex;align-items:center;gap:8px;font-size:12px;color:var(--muted);letter-spacing:.04em;text-transform:uppercase}
+/* flow diagram: inputs -> Wall hub -> outcomes */
+.flow{position:relative;z-index:2;max-width:880px;margin:20px auto 0;padding:34px 30px;border-radius:28px;border:1px solid var(--line-2);background:linear-gradient(180deg,rgba(255,255,255,.05),rgba(255,255,255,.01));backdrop-filter:blur(14px);box-shadow:0 40px 100px rgba(0,0,0,.55)}
+.flow .grid{display:grid;grid-template-columns:1fr 120px 1fr;align-items:center;gap:0}
+.flow .col{display:flex;flex-direction:column;gap:18px;margin:0}
+.flow .col.out{align-items:flex-end}
+.node{display:inline-flex;align-items:center;gap:8px;height:38px;padding:0 14px;border-radius:999px;background:var(--surface);border:1px solid var(--line-2);font-size:13px;color:var(--text);white-space:nowrap;width:max-content}
+.node svg{width:15px;height:15px;color:var(--second)}
+.chip{display:inline-flex;align-items:center;gap:8px;height:36px;padding:0 14px;border-radius:999px;font-size:13px;font-weight:600;width:max-content}
+.chip.ok{color:var(--ok);background:rgba(74,222,128,.08);border:1px solid rgba(74,222,128,.32)}
+.chip.ask{color:var(--accent-2);background:rgba(94,234,212,.08);border:1px solid rgba(94,234,212,.32)}
+.chip.bad{color:var(--bad);background:rgba(248,113,113,.08);border:1px solid rgba(248,113,113,.32)}
+.chip i{width:16px;height:16px;border-radius:50%;border:1.5px solid currentColor;display:grid;place-items:center;font-style:normal;font-size:10px}
+.hub{justify-self:center;width:76px;height:76px;border-radius:22px;background:#fff;display:grid;place-items:center;box-shadow:0 0 0 8px rgba(255,255,255,.04),0 0 60px rgba(139,92,246,.6)}
+.hub svg{width:40px;height:40px}
+.flow svg.wires{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
+.flow .cap{margin:26px 0 0;text-align:center;font-size:13px;color:var(--muted)}
+.sandbox-note{position:relative;z-index:2;text-align:center;font-size:12px;color:var(--muted);padding:34px 20px 40px}
+.sandbox-note b{color:var(--warn)}
+@media (max-width:720px){.lp nav .links{display:none}.flow .grid{grid-template-columns:1fr;gap:22px}.flow .col.out{align-items:flex-start}.flow svg.wires{display:none}.hero{padding-top:50px}}
+</style></head>
 <body>
-<main class="welcome"><div class="wcard" style="align-items:center;text-align:center">
-  <div class="logo" style="width:56px;height:56px"></div>
-  <div class="wnav" style="width:100%;flex-direction:column">
-    <a class="btn primary" href="/admin" style="text-decoration:none;height:56px">Admin</a>
-    <a class="btn soft" href="/app" style="text-decoration:none;height:56px">User</a>
+<div class="lp">
+  <div class="swoosh" aria-hidden="true">
+    <svg viewBox="0 0 1600 900" preserveAspectRatio="xMidYMid slice">
+      <defs>
+        <radialGradient id="sw" cx="55%" cy="85%" r="60%"><stop offset="0" stop-color="#8B5CF6" stop-opacity=".75"/><stop offset=".45" stop-color="#5B21B6" stop-opacity=".35"/><stop offset="1" stop-color="#08080B" stop-opacity="0"/></radialGradient>
+        <linearGradient id="edge" x1="0" x2="1"><stop offset="0" stop-color="#C4B5FD" stop-opacity="0"/><stop offset=".45" stop-color="#E9D5FF" stop-opacity=".95"/><stop offset=".8" stop-color="#EB9BBA" stop-opacity=".6"/><stop offset="1" stop-color="#EB9BBA" stop-opacity="0"/></linearGradient>
+        <filter id="blur"><feGaussianBlur stdDeviation="18"/></filter>
+      </defs>
+      <path d="M-100 700 C 300 1000, 900 940, 1700 420 L1700 -100 L-100 -100 Z" fill="url(#sw)"/>
+      <path d="M-100 700 C 300 1000, 900 940, 1700 420" fill="none" stroke="url(#edge)" stroke-width="22" filter="url(#blur)" opacity=".7"/>
+      <path d="M-100 700 C 300 1000, 900 940, 1700 420" fill="none" stroke="url(#edge)" stroke-width="2.5"/>
+    </svg>
   </div>
-</div></main>
+
+  <nav>
+    <a class="brand" href="/"><span class="logo" aria-hidden="true"></span>Ojakhi</a>
+    <div class="links"><a href="/app">User</a><a href="/admin">Admin</a><a href="/security">Security</a><a href="/lab">Lab</a></div>
+    <a class="btn primary signin" href="/admin">Admin</a>
+  </nav>
+
+  <section class="hero">
+    <span class="eyebrow"><span class="dot"></span>Agent Firewall · SANDBOX</span>
+    <h1>The Family Payment Firewall</h1>
+    <p>დედა ყიდულობს ხმით ან ჩატით. ყოველი შესყიდვა გადის დამოუკიდებელ კედელზე, სანამ ფული ერთ ლარსაც კი გადაადგილებს.</p>
+    <div class="cta">
+      <a class="btn primary" href="/app">User <span class="arr" aria-hidden="true">↗</span></a>
+      <a class="btn" href="/admin">Admin</a>
+      <a class="btn" href="/security">Security</a>
+    </div>
+    <div class="trust"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6z"/></svg>Deterministic checks · Not an LLM</div>
+  </section>
+
+  <section class="flow" aria-label="როგორ მუშაობს კედელი">
+    <svg class="wires" aria-hidden="true" preserveAspectRatio="none" viewBox="0 0 880 260">
+      <g fill="none" stroke="rgba(255,255,255,.18)" stroke-width="1.2">
+        <path d="M230 64 H330 V130 H400"/><path d="M230 130 H400"/><path d="M230 196 H330 V130 H400"/>
+        <path d="M480 130 H550 V64 H650"/><path d="M480 130 H650"/><path d="M480 130 H550 V196 H650"/>
+      </g>
+      <g fill="#C4B5FD"><circle cx="230" cy="64" r="3"/><circle cx="230" cy="130" r="3"/><circle cx="230" cy="196" r="3"/><circle cx="650" cy="64" r="3"/><circle cx="650" cy="130" r="3"/><circle cx="650" cy="196" r="3"/></g>
+    </svg>
+    <div class="grid">
+      <div class="col">
+        <span class="node"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg>ხმა</span>
+        <span class="node"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 12a8 8 0 0 1-11.6 7.1L4 20l1-4.6A8 8 0 1 1 21 12z"/></svg>ჩატი</span>
+        <span class="node"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 7h16l-1.5 12h-13zM9 7a3 3 0 0 1 6 0"/></svg>მაღაზიის ტექსტი</span>
+      </div>
+      <div class="hub" aria-label="Wall"><svg viewBox="0 0 24 24" fill="none" stroke="#0A0A0D" stroke-width="2.4" stroke-linecap="round"><path d="M12 4v16M5 9c2 0 4 1.5 7 5M19 9c-2 0-4 1.5-7 5M3 15c3 0 6 1 9 5M21 15c-3 0-6 1-9 5"/></svg></div>
+      <div class="col out">
+        <span class="chip ok"><i>✓</i>AUTO</span>
+        <span class="chip ask"><i>?</i>ASK</span>
+        <span class="chip bad"><i>✕</i>DENY</span>
+      </div>
+    </div>
+    <p class="cap">ყოველი გადაწყვეტილება მიბმულია კონკრეტულ წესზე. შავი ყუთის გამოცნობა არ არის.</p>
+  </section>
+
+  <p class="sandbox-note"><b>SANDBOX</b> · Flitt test merchant only · No real money moves</p>
+</div>
 </body></html>

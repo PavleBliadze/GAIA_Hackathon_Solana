@@ -1,8 +1,37 @@
 <!doctype html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Security · Ojakhi</title><link rel="stylesheet" href="/static/ojakhi.css">
+<title>Security · Ojakhi</title><link rel="preconnect" href="https://fonts.googleapis.com"><link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&family=Noto+Sans+Georgian:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/static/ojakhi.css">
 <style>
-body{background:#f4f8fc;color:#183249}main{max-width:1100px;margin:auto;padding:24px}.top{display:flex;justify-content:space-between;gap:16px;flex-wrap:wrap}.muted{color:#4d6478}.coverage{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:12px;margin:22px 0}.coverage div{background:#fff;border:1px solid #d4e2ed;padding:14px;border-radius:12px}.toolbar{display:flex;gap:12px;align-items:center;flex-wrap:wrap;margin:20px 0}select{max-width:100%}.events{display:grid;gap:10px}.event{background:#fff;border:1px solid #d4e2ed;border-left:4px solid #467dad;padding:16px;border-radius:10px;overflow-wrap:anywhere}.event.bad{border-left-color:#b62538}.event.warn{border-left-color:#a36d0a}.row{display:flex;gap:12px;justify-content:space-between;flex-wrap:wrap}.pill{font-weight:600}.event details{margin-top:8px}.event pre{white-space:pre-wrap;overflow-wrap:anywhere}h1{margin:0}button,select{font:inherit;padding:8px}.empty{padding:24px;background:#fff;border-radius:12px}a{color:#285c88}
+body{background:radial-gradient(ellipse 70% 45% at 85% -5%,rgba(139,92,246,.26),transparent 60%) no-repeat,#08080B;color:#F5F5F7}
+main{max-width:1100px;margin:auto;padding:32px 24px}
+.top{display:flex;justify-content:space-between;align-items:flex-start;gap:16px;flex-wrap:wrap}
+.top h1{font-size:clamp(30px,4vw,44px);font-weight:800;letter-spacing:-.03em;line-height:1.1}
+.top>a{display:inline-flex;align-items:center;height:42px;padding:0 18px;border-radius:999px;background:#F5F5F7;color:#0A0A0D;text-decoration:none;font-weight:700;font-size:14px}
+.muted{color:#8C8C99}
+.coverage{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:12px;margin:26px 0}
+.coverage div{background:linear-gradient(180deg,rgba(255,255,255,.04),transparent 60%),#16161D;border:1px solid rgba(255,255,255,.10);padding:16px;border-radius:18px}
+.coverage strong{display:block;text-transform:capitalize;font-size:14px}
+.coverage p{color:#8C8C99;font-size:13px;margin:.3rem 0 0}
+.toolbar{display:flex;gap:12px;align-items:center;flex-wrap:wrap;margin:22px 0;font-size:14px;color:#C2C2CC}
+.toolbar label{display:flex;align-items:center;gap:8px;font-weight:600}
+select{max-width:100%;width:auto;min-height:40px;border-radius:999px;padding:0 14px}
+#connection{display:inline-flex;align-items:center;gap:8px;height:32px;padding:0 14px;border-radius:999px;background:rgba(94,234,212,.08);border:1px solid rgba(94,234,212,.30);color:#5EEAD4;font-size:13px;font-weight:600}
+.events{display:grid;gap:10px}
+.event{background:#16161D;border:1px solid rgba(255,255,255,.10);border-left:3px solid #A78BFA;padding:16px 18px;border-radius:16px;overflow-wrap:anywhere}
+.event.bad{border-left-color:#F87171;background:linear-gradient(90deg,rgba(248,113,113,.06),transparent 40%),#16161D}
+.event.warn{border-left-color:#FBBF24}
+.row{display:flex;gap:12px;justify-content:space-between;flex-wrap:wrap;align-items:center}
+.pill{font-weight:700;font-size:12px;padding:3px 10px;border-radius:999px;background:rgba(167,139,250,.10);border:1px solid rgba(167,139,250,.32);color:#C4B5FD}
+.event.bad .pill{background:rgba(248,113,113,.08);border-color:rgba(248,113,113,.38);color:#F87171}
+.event details{margin-top:10px}
+.event summary{cursor:pointer;color:#A78BFA;font-size:13px;font-weight:600}
+.event details .row{padding:6px 10px;border-radius:8px;background:#1F1F28;margin-top:4px;font-size:13px}
+.event pre{white-space:pre-wrap;overflow-wrap:anywhere;background:#0E0E13;border:1px solid rgba(255,255,255,.08);border-radius:10px;padding:12px;font-size:12px;color:#C2C2CC}
+h1{margin:0}
+button{font:inherit;padding:8px}
+.empty{padding:28px;background:#16161D;border:1px dashed rgba(255,255,255,.14);border-radius:18px;color:#8C8C99;text-align:center}
+a{color:#A78BFA}
 </style></head><body>
 <div class="sandbox">SANDBOX · დამოუკიდებელი უსაფრთხოების კონტროლი · No real money</div>
 <main><div class="top"><div><h1>Security / უსაფრთხოება</h1><p class="muted">Read-only evidence from the broker, control service and payment lifecycle.</p></div><a href="/app" target="_blank" rel="noopener">Open shopper ↗</a></div>

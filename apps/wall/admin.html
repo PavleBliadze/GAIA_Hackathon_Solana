@@ -4,7 +4,7 @@
 <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Admin</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700&family=Noto+Sans+Georgian:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&family=Noto+Sans+Georgian:wght@400;500;600;700&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="/static/app.css"><link rel="icon" href="/static/icon.svg">
 </head>
 <body>
@@ -155,7 +155,7 @@ function reqCard(r){const u=UI[r.id]||(UI[r.id]={sel:null,alts:false,trace:false
   const passed=r.checks.filter(c=>c.result!=='fail').length;
   const st=STATUS[r.status];
   let h=`<article class="req${pending?'':' compact'}${u.fresh?' new':''}" data-id="${r.id}">
-   <div class="top"><span class="dot" style="background:${pending?'var(--accent)':st&&st[0]==='ok'?'var(--accent-2)':st&&st[0]==='bad'?'var(--bad)':'var(--accent)'}"></span>
+   <div class="top"><span class="dot" style="background:${pending?'var(--accent)':st&&st[0]==='ok'?'var(--ok)':st&&st[0]==='bad'?'var(--bad)':'var(--accent)'}"></span>
     <span class="q">User${r.words?' · „'+esc(r.words)+'“':''}</span><span>${r.decision==='AUTO'?'ავტომატური · ':''}${hm(r.created_at)}</span></div>
    <div class="prod"><img src="${esc(main.img)}" alt=""><div class="t"><b>${esc(main.name)}</b><span>${esc(main.shop)} · მიტანა ${esc(day(main.when))}</span>
     ${pending?`<small>${u.sel!==null?'თქვენ შეცვალეთ · User-ს ეკითხება თანხმობა':'ლიმიტში ჯდება'}${r.risk?' · მაღაზიის ტექსტში საეჭვო ინსტრუქციაა':''}</small>`:''}</div><div class="price">${fmt(main.price)} ₾</div></div>`;
